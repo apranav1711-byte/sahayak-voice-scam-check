@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sahayak – pitch deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; color: #17201b; }
+  .slide { width: 1280px; height: 720px; padding: 56px 72px; page-break-after: always; position: relative; background: #f4f8f5; overflow: hidden; }
+  .slide:last-child { page-break-after: auto; }
+  .tag { font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: #0b5d3b; font-weight: 700; }
+  h1 { font-size: 58px; margin: 14px 0 10px; line-height: 1.08; color: #0b5d3b; }
+  h2 { font-size: 42px; margin: 8px 0 22px; line-height: 1.12; color: #0b5d3b; }
+  p, li { font-size: 24px; line-height: 1.38; }
+  ul { margin: 8px 0; padding-left: 28px; } li { margin-bottom: 10px; }
+  .cover { background: #0b5d3b; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+  .cover h1 { color: #fff; font-size: 84px; } .cover p { font-size: 30px; color: #d7ebdf; max-width: 900px; }
+  .cover .tag { color: #9fd8b8; }
+  .cols { display: flex; gap: 36px; } .col { flex: 1; }
+  .box { background: #fff; border-radius: 20px; padding: 22px 26px; border: 2px solid #d6e3db; }
+  .box h3 { margin: 0 0 8px; font-size: 26px; color: #0b5d3b; }
+  .box p, .box li { font-size: 21px; margin: 4px 0; }
+  .red { border-color: #c62828; background: #ffebee; } .red h3 { color: #c62828; }
+  table { border-collapse: collapse; width: 100%; font-size: 20px; }
+  th { text-align: left; background: #0b5d3b; color: #fff; padding: 10px 14px; font-size: 20px; }
+  td { padding: 10px 14px; border-bottom: 1px solid #cfdcd4; vertical-align: top; background: #fff; }
+  .big { font-size: 34px; font-weight: 700; color: #0b5d3b; }
+  .foot { position: absolute; left: 72px; bottom: 28px; font-size: 16px; color: #6b7a72; }
+  code { background: #e3efe7; padding: 2px 8px; border-radius: 6px; font-size: 20px; }
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="slide cover">
+  <div class="tag">Round 2 - Voice-first prototype for India - Theme: Everyday access for all</div>
+  <h1>Sahayak (सहायक)</h1>
+  <p>A voice-first scam-call shield for India. When a stranger calls, a green circle appears on the call screen. Tap it, say or tap what the caller is asking for, and Sahayak warns you out loud, in your own language.</p>
+  <p style="font-size:22px;margin-top:30px">Code: github.com/apranav1711-byte/sahayak-voice-scam-check</p>
+</section>
+
+<!-- 2 PROBLEM AND SOLUTION -->
+<section class="slide">
+  <div class="tag">1 - Problem and solution</div>
+  <h2>People lose their savings in the 20 seconds after one scary phone call</h2>
+  <div class="cols">
+    <div class="col box red">
+      <h3>The problem</h3>
+      <ul>
+        <li>A stranger calls: "I am from your bank. Your KYC is pending and your account will be blocked. Tell me the OTP."</li>
+        <li>The person panics and decides within seconds. One wrong decision can empty months of savings.</li>
+        <li>Existing scam-alert tools need reading, typing and English. They fail the people most at risk: elders, first-time smartphone users, daily-wage workers and small shopkeepers.</li>
+      </ul>
+    </div>
+    <div class="col box">
+      <h3>The solution: Sahayak</h3>
+      <ul>
+        <li>An unknown number calls, and a green circle floats over the call screen. Saved contacts never trigger it.</li>
+        <li>The user taps it, then says (or taps) what the caller wants: OTP, money, a threat, a link or app.</li>
+        <li>Sahayak answers out loud in Hindi, English, Tamil, Telugu, Bengali or Marathi: "Careful! This is a scam. Do not share the OTP. Hang up."</li>
+        <li>One tap to report on 1930, and a WhatsApp alert to a family member.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">The core task, deciding whether a call is a scam, is done by voice. No reading or typing is needed.</div>
+</section>
+
+<!-- 3 WHO IT IS FOR -->
+<section class="slide">
+  <div class="tag">2 - Who it is for</div>
+  <h2>People who get the scam calls but cannot read the warnings</h2>
+  <div class="cols">
+    <div class="col box">
+      <h3>Our users</h3>
+      <ul>
+        <li>Elders (about 150 million people in India are aged 60 or above)</li>
+        <li>First-time smartphone users in small towns and villages</li>
+        <li>Daily-wage workers and small shopkeepers who speak a regional language and mix in English words like OTP and KYC</li>
+        <li>Families who want to protect their parents</li>
+      </ul>
+    </div>
+    <div class="col box">
+      <h3>How many could there be</h3>
+      <ul>
+        <li>India has over 1.1 billion mobile connections, and hundreds of millions of Android smartphone users</li>
+        <li>Reported cyber-fraud losses in India run into tens of thousands of crores a year, with millions of complaints on the 1930 helpline and the national cybercrime portal</li>
+        <li><b>Goal:</b> 100,000 protected users in year one; pilot with 1,000 in two districts in the first three months</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Market figures are rounded public estimates. Year-one numbers are our targets, not results.</div>
+</section>
+
+<!-- 4 WHAT WE BUILT -->
+<section class="slide">
+  <div class="tag">What we built (working prototype)</div>
+  <h2>A real Android app, tested on a real phone</h2>
+  <div class="cols">
+    <div class="col box">
+      <h3>Android app (Kotlin)</h3>
+      <ul>
+        <li>Detects a ringing call from an unknown number and shows the floating circle</li>
+        <li>Voice or big-button input; spoken warnings; beep and vibration</li>
+        <li>Follow-up: "Did you share anything?", then 1930 and WhatsApp family alert</li>
+        <li>Runs fully on the phone: no server, no API key, no per-use cost</li>
+      </ul>
+    </div>
+    <div class="col box">
+      <h3>Proof it works</h3>
+      <ul>
+        <li>Scam detector in 6 languages: OTP/PIN asks, fake KYC, threats, lottery, remote-access apps, fee demands, loan-app pressure, "digital arrest"</li>
+        <li>A genuine "never share your OTP" bank SMS is recognised as safe</li>
+        <li>13 Android unit tests and 9 web tests pass</li>
+        <li>Web version starts with one command: <code>docker compose up</code></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">An honest finding: Android never lets an app record the caller's voice. So the user, who is on the call, tells Sahayak what is being asked. Voice stays the main input.</div>
+</section>
+
+<!-- 5 WHAT IT DEPENDS ON -->
+<section class="slide">
+  <div class="tag">3 - What it depends on</div>
+  <h2>Few dependencies, and a fallback for each</h2>
+  <table>
+    <tr><th style="width:27%">Dependency</th><th style="width:28%">Used for</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Android speech recognition (Google service)</td><td>Understanding what the user says, in 6 languages</td><td>The four big buttons need no speech. We can switch to an on-device model (Whisper or Vosk).</td></tr>
+    <tr><td>Android text-to-speech</td><td>Spoken warnings</td><td>The red full-screen card, beep and vibration still warn the user.</td></tr>
+    <tr><td>Our offline rule engine</td><td>Deciding scam, unsure or safe</td><td>Runs on the phone. No cost, no internet.</td></tr>
+    <tr><td>Optional AI model (web version only)</td><td>A second opinion on new scam wording; it can only raise caution</td><td>Off by default. If the key is missing or the call fails, the rules decide.</td></tr>
+    <tr><td>Android permissions: overlay, call state, accessibility</td><td>Circle over calls; keep the mic open during calls</td><td>If Android or Play tightens rules: distribute through partners (banks, CSCs, device makers) or move to the call-screening role.</td></tr>
+  </table>
+  <div class="foot">Cost per scam check on the phone: zero. Our only running costs are optional.</div>
+</section>
+
+<!-- 6 LAUNCH PLAN -->
+<section class="slide">
+  <div class="tag">4 - Launch plan</div>
+  <h2>Reach the families first, then the communities</h2>
+  <div class="cols">
+    <div class="col box">
+      <h3>First 1,000 users (months 0 to 3)</h3>
+      <ul>
+        <li>Pilot in two districts with senior-citizen groups, bank branches and Common Service Centres</li>
+        <li>Children install it on their parents' phones; the family WhatsApp alert brings the family in</li>
+        <li>Partner with state cyber-crime cells for awareness drives that point to 1930</li>
+      </ul>
+    </div>
+    <div class="col box">
+      <h3>Growth (months 3 to 12)</h3>
+      <ul>
+        <li>Share-a-warning: every alert sent to family is an invitation to install</li>
+        <li>Bank and fintech tie-ups: "protect your customers' parents"</li>
+        <li>Voice-first onboarding videos in 6 languages for WhatsApp and YouTube</li>
+        <li>Measure: warnings shown, share of users who hang up without sharing an OTP, 1930 reports</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box" style="margin-top:22px"><p><b>Next product steps:</b> a call-screening role and a shared list of reported scam numbers, fully on-device Indic speech recognition, and an OEM or telecom partnership to hear the caller directly.</p></div>
+</section>
+
+<!-- 7 CLOSE -->
+<section class="slide cover">
+  <div class="tag">Sahayak - सहायक</div>
+  <h1>Hang up before they get the OTP</h1>
+  <p>Voice-first. In your language. On your phone.</p>
+  <p style="font-size:22px;margin-top:30px">GitHub: github.com/apranav1711-byte/sahayak-voice-scam-check<br>Android app: public/sahayak.apk in the repository</p>
+</section>
+
+</body>
+</html>
