@@ -1,0 +1,89 @@
+// Sahayak scam analyzer: multilingual rule engine (works offline, no keys needed).
+// Optional LLM second opinion lives in server.js and can only make the verdict MORE cautious.
+
+const CATEGORIES = {
+  sensitive: { weight: 5, label: 'Asks for OTP / PIN / password', terms: [
+    'otp', 'ओटीपी', 'ओटिपी', 'ஓடிபி', 'ఓటీపీ', 'ওটিপি', 'cvv', 'pin$', 'password', 'पासवर्ड', 'पिन',
+    'card number', 'कार्ड नंबर', 'कार्ड का नंबर', 'upi pin', 'verification code', 'code batao', 'कोड बताओ'] },
+  remote: { weight: 5, label: 'Asks to install a remote-control app', terms: [
+    'anydesk', 'any desk', 'teamviewer', 'quicksupport', 'quick support', 'screen share', 'apk',
+    'install this app', 'app download', 'एनीडेस्क', 'स्क्रीन शेयर', 'ऐप डाउनलोड', 'ऐप इंस्टॉल'] },
+  prize: { weight: 5, label: 'Lottery / prize claim', terms: [
+    'lottery', 'lucky draw', 'you won', 'you have won', 'prize', 'kbc', 'लॉटरी', 'इनाम', 'जीते हैं', 'जीता है',
+    'லாட்டரி', 'பரிசு', 'బహుమతి', 'లాటరీ', 'পুরস্কার', 'লটারি', 'बक्षीस'] },
+  digitalArrest: { weight: 5, label: '"Digital arrest" / fake officer threat', terms: [
+    'digital arrest', 'डिजिटल अरेस्ट', 'narcotics', 'money laundering', 'मनी लॉन्ड्रिंग', 'ड्रग्स'] },
+  money: { weight: 4, label: 'Asks to send money first', terms: [
+    'processing fee', 'registration fee', 'send money', 'transfer money', 'paisa bhejo', 'paise bhejo',
+    'gift card', 'collect request', 'पैसे भेजो', 'पैसे भेज', 'पैसा भेजो', 'पैसे ट्रांसफर', 'பணம் அனுப்ப',
+    'డబ్బు పంపు', 'টাকা পাঠান', 'पैसे पाठवा'] },
+  kyc: { weight: 3, label: 'Fake KYC / account update', terms: [
+    'kyc', 'केवाईसी', 'கேஒய்சி', 'கேவைசி', 'కేవైసీ', 'কেওয়াইসি', 'pan update', 'aadhaar update', 'आधार अपडेट'] },
+  threat: { weight: 3, label: 'Threat: block / arrest / legal action', terms: [
+    'block', 'suspend', 'arrest', 'legal action', 'jail', 'sim band', 'band ho', 'ब्लॉक', 'बंद हो', 'बंद कर',
+    'गिरफ्तार', 'जेल', 'अटक', 'முடக்க', 'கைது', 'అరెస్ట్', 'బ్లాక్', 'গ্রেপ্তার', 'ব্লক'] },
+  loan: { weight: 3, label: 'Loan-app pressure', terms: [
+    'instant loan', 'loan app', 'recovery agent', 'photo viral', 'लोन ऐप', 'लोन', 'बदनाम', 'loan'] },
+  link: { weight: 3, label: 'Suspicious link', terms: [
+    'click the link', 'click this link', 'link par click', 'bit.ly', 'tinyurl', 'http', '.apk',
+    'लिंक पर क्लिक', 'लिंक खोल'] },
+  impersonation: { weight: 2, label: 'Pretends to be bank / officer', terms: [
+    'bank officer', 'bank manager', 'reserve bank', 'rbi$', 'cbi$', 'trai$', 'customs', 'courier', 'parcel',
+    'income tax', 'bank se bol', 'बैंक से बोल', 'बैंक मैनेजर', 'आरबीआई', 'कस्टम', 'कूरियर', 'पार्सल', 'आयकर'] },
+  urgency: { weight: 2, label: 'Creates urgency', terms: [
+    'urgent', 'immediately', 'right now', 'turant', 'abhi$', 'jaldi', '24 hours', '24 ghante', 'तुरंत', 'अभी',
+    'जल्दी', '24 घंटे', 'உடனடி', 'உடனே', 'వెంటనే', 'এখনই', 'लगेच'] },
+};
+
+// Phrases that show the text is a genuine "never share your OTP" warning, not a request for one.
+const SAFE_ADVICE = [
+  'do not share', "don't share", 'dont share', 'never share', 'never ask', 'do not disclose',
+  'mat batayen', 'mat bataye', 'na batayen', 'share na kare', 'share na karen', 'kisi ko na',
+  'साझा न करें', 'न बताएं', 'न बताये', 'शेयर न करें', 'किसी को न', 'कोई नहीं मांगता', 'कभी न बताएं',
+];
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function has(text, term) {
+  const mustEnd = term.endsWith('$');
+  const t = mustEnd ? term.slice(0, -1) : term;
+  if (/^[\x00-\x7F]+$/.test(t)) {
+    // Latin terms: match at word start (so "arrest" also hits "arrested"); "$" forces a word end too.
+    return new RegExp('(^|[^a-z0-9])' + escapeRe(t) + (mustEnd ? '([^a-z0-9]|$)' : ''), 'i').test(text);
+  }
+  return text.includes(t);
+}
+
+// Speech engines sometimes emit zero-width characters (U+200B..U+200D).
+const ZERO_WIDTH = new RegExp('[' + String.fromCharCode(0x200b) + '-' + String.fromCharCode(0x200d) + ']', 'g');
+
+function normalize(text) {
+  return String(text || '').normalize('NFC').toLowerCase().replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * @returns {{verdict:'listening'|'safe'|'unsure'|'scam', score:number, signals:{code:string,label:string}[], genuineWarning:boolean}}
+ */
+function analyze(rawText) {
+  const text = normalize(rawText);
+  const words = text.split(' ').filter(Boolean);
+  if (words.length < 3) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
+
+  const safeAdvice = SAFE_ADVICE.some((p) => text.includes(p));
+  let score = 0;
+  let genuineWarning = false;
+  const signals = [];
+
+  for (const [code, cat] of Object.entries(CATEGORIES)) {
+    if (!cat.terms.some((term) => has(text, term))) continue;
+    // "Do not share your OTP" is advice, not a demand: ignore the OTP signal in that case.
+    if (code === 'sensitive' && safeAdvice) { genuineWarning = true; continue; }
+    score += cat.weight;
+    signals.push({ code, label: cat.label });
+  }
+
+  const verdict = score >= 5 ? 'scam' : score >= 2 ? 'unsure' : 'safe';
+  return { verdict, score, signals, genuineWarning };
+}
+
+module.exports = { analyze, normalize, CATEGORIES };

@@ -1,0 +1,9 @@
+services:
+  sahayak:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. The app starts and works without any key (offline rules).
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped

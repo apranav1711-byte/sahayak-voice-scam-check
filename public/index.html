@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5d3b">
+  <title>Sahayak – voice scam check</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>सहायक <span>Sahayak</span></h1>
+    <div id="langs" role="group" aria-label="Language"></div>
+  </header>
+
+  <main>
+    <section id="card" class="card idle" aria-live="assertive">
+      <div id="icon" class="icon">🎙️</div>
+      <p id="message">माइक दबाओ और बोलो</p>
+      <div id="signals"></div>
+    </section>
+
+    <button id="mic" class="mic" aria-label="Start or stop listening">
+      <span class="ring"></span><span class="mic-icon">🎙️</span>
+    </button>
+    <p id="status" class="status">&nbsp;</p>
+    <p id="aiLine" class="small"></p>
+
+    <section id="live" class="live" hidden></section>
+
+    <section id="quick" class="quick" hidden>
+      <p id="quickHint"></p>
+      <button data-hint="otp maang raha hai">🔢 OTP मांग रहा है</button>
+      <button data-hint="send money paisa bhejo">💸 पैसे मांग रहा है</button>
+      <button data-hint="arrest block turant legal action">⚠️ धमकी दे रहा है</button>
+    </section>
+
+    <section id="follow" class="follow" hidden>
+      <p id="followQ"></p>
+      <div class="row">
+        <button id="sharedYes" class="danger">हाँ / Yes</button>
+        <button id="sharedNo" class="ok">नहीं / No</button>
+      </div>
+    </section>
+
+    <section class="actions">
+      <a id="call1930" class="big red" href="tel:1930">📞 Report on 1930</a>
+      <a id="callFamily" class="big" href="#" hidden>👨‍👩‍👦 Call family</a>
+      <a id="waFamily" class="big green" href="#" target="_blank" rel="noopener" hidden>💬 WhatsApp family</a>
+    </section>
+
+    <details class="box" open>
+      <summary>✍️ Type or paste a message / call details</summary>
+      <textarea id="manual" rows="3" placeholder="e.g. Your KYC is pending, click this link or your account will be blocked"></textarea>
+      <button id="check" class="primary">Check</button>
+    </details>
+
+    <details class="box">
+      <summary>👤 Family contact</summary>
+      <input id="famName" placeholder="Name (e.g. Beta)">
+      <input id="famNum" inputmode="tel" placeholder="Phone with country code, e.g. 919876543210">
+      <button id="saveFam" class="primary">Save</button>
+    </details>
+
+    <details class="box">
+      <summary>🕘 Past checks</summary>
+      <ul id="history"></ul>
+    </details>
+
+    <details class="box">
+      <summary>🧪 Try a sample call</summary>
+      <div class="samples" id="samples"></div>
+    </details>
+
+    <p class="small">Audio is never saved. Only the text is checked, on your device and our server, then forgotten.</p>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
