@@ -31,10 +31,16 @@ object Analyzer {
             "processing fee", "registration fee", "send money", "transfer money", "paisa bhejo", "paise bhejo",
             "gift card", "collect request", "पैसे भेजो", "पैसे भेज", "पैसा भेजो", "पैसे ट्रांसफर", "பணம் அனுப்ப",
             "డబ్బు పంపు", "টাকা পাঠান", "पैसे पाठवा")),
+        // What a user says during a live call: "he is asking for money / threatening me".
+        "demand" to Cat(5, "Caller demands money", listOf(
+            "paisa maang", "paise maang", "paisa mang", "paise mang", "asking for money", "wants money", "demanding money",
+            "पैसे मांग", "पैसा मांग", "पैसे माँग", "पैसा माँग", "பணம் கேட்கிறார்", "డబ్బు అడుగుతున్నాడు", "টাকা চাইছে", "पैसे मागत")),
+        "reported" to Cat(5, "Caller is threatening you", listOf(
+            "dhamki de", "dhamka", "threatening", "threatens", "धमकी दे", "धमका रहा", "धमकी दी", "மிரட்டுகிறார்", "బెదిరిస్తున్నాడు", "হুমকি দিচ্ছে", "धमकी देत")),
         "kyc" to Cat(3, "Fake KYC / account update", listOf(
             "kyc", "केवाईसी", "கேஒய்சி", "கேவைசி", "కేవైసీ", "কেওয়াইসি", "pan update", "aadhaar update", "आधार अपडेट")),
         "threat" to Cat(3, "Threat: block / arrest / legal action", listOf(
-            "block", "suspend", "arrest", "legal action", "jail", "sim band", "band ho", "ब्लॉक", "बंद हो",
+            "block", "suspend", "arrest", "legal action", "jail", "dhamki", "threat", "धमकी", "धमका", "மிரட்ட", "బెదిరిం", "হুমকি", "sim band", "band ho", "ब्लॉक", "बंद हो",
             "बंद कर", "गिरफ्तार", "जेल", "अटक", "முடக்க", "கைது", "అరెస్ట్", "బ్లాక్", "গ্রেপ্তার", "ব্লক")),
         "loan" to Cat(3, "Loan-app pressure", listOf(
             "instant loan", "loan app", "recovery agent", "photo viral", "लोन ऐप", "लोन", "बदनाम", "loan")),
@@ -73,10 +79,11 @@ object Analyzer {
         return re.containsMatchIn(text)
     }
 
-    fun analyze(raw: String): Result {
+    /** [minWords] = 3 for pasted text; 1 during a live call, where the user reports short phrases like "OTP maang raha hai". */
+    fun analyze(raw: String, minWords: Int = 3): Result {
         val text = normalize(raw)
         val words = text.split(" ").filter { it.isNotEmpty() }
-        if (words.size < 3) return Result(Verdict.LISTENING, 0, emptyList(), false)
+        if (words.size < minWords || words.isEmpty()) return Result(Verdict.LISTENING, 0, emptyList(), false)
 
         val safeWarn = safeAdvice.any { text.contains(it) }
         var score = 0

@@ -36,4 +36,26 @@ class AnalyzerTest {
     @Test fun weakSignalsAreOnlyUnsure() = assertEquals(Verdict.UNSURE, v("this is urgent please call me back about the courier"))
 
     @Test fun substringsDoNotTrigger() = assertEquals(Verdict.SAFE, v("I bought a pink shirt and my friend Abhishek liked it"))
+
+    private fun live(t: String) = Analyzer.analyze(t, minWords = 1).verdict
+
+    @Test fun userReportsOtp() {
+        assertEquals(Verdict.SCAM, live("otp maang raha hai"))
+        assertEquals(Verdict.SCAM, live("OTP"))
+        assertEquals(Verdict.SCAM, live("वो ओटीपी मांग रहा है"))
+    }
+
+    @Test fun userReportsMoneyAndThreat() {
+        assertEquals(Verdict.SCAM, live("paisa maang raha hai send money"))
+        assertEquals(Verdict.SCAM, live("वो पैसे मांग रहा है"))
+        assertEquals(Verdict.SCAM, live("dhamki de raha hai"))
+        assertEquals(Verdict.SCAM, live("वो धमकी दे रहा है"))
+    }
+
+    @Test fun userReportsLink() = assertEquals(Verdict.SCAM, live("click this link install anydesk apk"))
+
+    @Test fun buttonPhrasesAreAllScams() {
+        for (p in listOf("otp maang raha hai", "paisa maang raha hai send money", "dhamki arrest block turant legal action",
+            "click this link install anydesk apk")) assertEquals(p, Verdict.SCAM, live(p))
+    }
 }

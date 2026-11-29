@@ -25,6 +25,27 @@ class Pack(
     val locale: Locale get() = Locale.forLanguageTag(tag)
 }
 
+/** Labels for the call panel. Short, with an icon, readable at a glance. */
+object UiText {
+    private val ask = mapOf(
+        "hi" to "कॉलर क्या माँग रहा है? बोलो या दबाओ", "en" to "What is the caller asking for? Speak or tap",
+        "ta" to "அழைப்பவர் என்ன கேட்கிறார்? பேசுங்கள் அல்லது தட்டுங்கள்", "te" to "కాలర్ ఏమి అడుగుతున్నాడు? చెప్పండి లేదా నొక్కండి",
+        "bn" to "কলার কী চাইছে? বলুন বা চাপুন", "mr" to "कॉलर काय मागत आहे? बोला किंवा दाबा")
+    private val money = mapOf("hi" to "पैसे", "en" to "Money", "ta" to "பணம்", "te" to "డబ్బు", "bn" to "টাকা", "mr" to "पैसे")
+    private val threat = mapOf("hi" to "धमकी", "en" to "Threat", "ta" to "மிரட்டல்", "te" to "బెదిరింపు", "bn" to "হুমকি", "mr" to "धमकी")
+    private val link = mapOf("hi" to "लिंक / ऐप", "en" to "Link / app", "ta" to "லிங்க் / ஆப்", "te" to "లింక్ / యాప్", "bn" to "লিংক / অ্যাপ", "mr" to "लिंक / अॅप")
+    private val mute = mapOf("hi" to "धीरे बोलो: कॉलर सुन सकता है", "en" to "Speak softly: the caller can hear you",
+        "ta" to "மெதுவாகப் பேசுங்கள்: அழைப்பவர் கேட்பார்", "te" to "మెల్లగా మాట్లాడండి: కాలర్ వినగలడు",
+        "bn" to "আস্তে বলুন: কলার শুনতে পারে", "mr" to "हळू बोला: कॉलर ऐकू शकतो")
+
+    private fun get(m: Map<String, String>, code: String) = m[code] ?: m.getValue("en")
+    fun ask(code: String) = get(ask, code)
+    fun money(code: String) = get(money, code)
+    fun threat(code: String) = get(threat, code)
+    fun link(code: String) = get(link, code)
+    fun softly(code: String) = get(mute, code)
+}
+
 object Messages {
     val all: List<Pack> = listOf(
         Pack("hi", "हिन्दी", "hi-IN",

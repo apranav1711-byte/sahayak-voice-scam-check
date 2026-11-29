@@ -8,21 +8,24 @@ Languages: Hindi, English, Tamil, Telugu, Bengali, Marathi (Hinglish and mixed s
 
 ## The Android app (main product)
 
-Native Kotlin app in [`android/`](android). When a call starts ringing, a **green floating circle** appears on top of the
-call screen. If the caller sounds like a scam, tap it: Sahayak turns the speaker on, listens through the mic, checks what
-the caller says, and warns out loud in the user's language (red alert, beep, vibration, "Did you share anything?",
-one-tap **1930** dial and a **WhatsApp** alert to a family member). The scam check runs fully on the phone, no internet needed.
+Native Kotlin app in [`android/`](android). When an **unknown number** calls (saved contacts are skipped), a **green
+floating circle** appears on top of the call screen. Tap it and tell Sahayak what the caller is asking for, by
+**voice** ("OTP maang raha hai", "paisa maang raha hai", "dhamki de raha hai") or by tapping one of four big buttons
+(OTP, money, threat, link/app). Sahayak turns the screen red, beeps, vibrates and warns you out loud in your language
+("This is a scam, do not share the OTP, hang up"), then asks "Did you share anything?", and offers one-tap **1930**
+(cybercrime helpline) and a **WhatsApp alert** to a family member. Everything runs on the phone, no internet or API key.
 
 - Install: download [`public/sahayak.apk`](public/sahayak.apk) (also served at `/sahayak.apk` by the web app), open it,
-  allow the 4 permissions on the first screen (microphone, call state, notifications, display over other apps).
+  and tick every item on the first screen (microphone, call detection, who is calling, display over other apps,
+  accessibility). Turn the Accessibility switch back on after each app update (Android resets it).
 - Build it yourself: open `android/` in Android Studio, or `cd android && ./gradlew assembleDebug`
-  (needs JDK 17+ and the Android SDK; set `sdk.dir` in `android/local.properties`).
+  (JDK 17+ and the Android SDK; set `sdk.dir` in `android/local.properties`).
 - Unit tests: `cd android && ./gradlew testDebugUnitTest`.
 
-Honest limits on a real phone: Android lets the app draw over the call and know that a call is ringing, but it never
-lets any app record the other person's voice directly. So Sahayak listens through the mic with the call on speaker.
-Some phones keep the mic for the call itself; then the app offers three big buttons (OTP / money / threat) instead.
-Calls from numbers saved in contacts also show the circle, so you can ignore it.
+**Why the user reports what the caller says (honest design note):** we tested on a real phone: Android never lets
+an app record the other person's voice on a call, and on our test phone the speaker-phone route did not give the
+recognizer usable audio of the caller. The user's own voice does get through, so the user is the sensor. The
+user does not need to read or type anything, and can tap instead of speaking so the caller does not hear them.
 
 ## The web version (also what `docker compose` starts)
 

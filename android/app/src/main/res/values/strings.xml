@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sahayak</string>
+    <string name="a11y_desc">Lets Sahayak keep listening through the microphone while a phone call is on speaker, so it can warn you about scams. It does not read your screen.</string>
 </resources>
