@@ -2,3 +2,11 @@ node_modules/
 .env
 *.log
 .claude/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.png
+*.hprof

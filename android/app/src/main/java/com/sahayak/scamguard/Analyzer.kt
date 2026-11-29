@@ -1,0 +1,98 @@
+package com.sahayak.scamguard
+
+enum class Verdict { LISTENING, SAFE, UNSURE, SCAM }
+
+data class Signal(val code: String, val label: String)
+
+data class Result(
+    val verdict: Verdict,
+    val score: Int,
+    val signals: List<Signal>,
+    val genuineWarning: Boolean,
+)
+
+/** Offline multilingual scam detector. Same rules as the web version (analyzer.js). No network needed. */
+object Analyzer {
+    private class Cat(val weight: Int, val label: String, val terms: List<String>)
+
+    private val cats = linkedMapOf(
+        "sensitive" to Cat(5, "Asks for OTP / PIN / password", listOf(
+            "otp", "ओटीपी", "ओटिपी", "ஓடிபி", "ఓటీపీ", "ওটিপি", "cvv", "pin$", "password", "पासवर्ड", "पिन",
+            "card number", "कार्ड नंबर", "कार्ड का नंबर", "upi pin", "verification code", "code batao", "कोड बताओ")),
+        "remote" to Cat(5, "Asks to install a remote-control app", listOf(
+            "anydesk", "any desk", "teamviewer", "quicksupport", "quick support", "screen share", "apk",
+            "install this app", "app download", "एनीडेस्क", "स्क्रीन शेयर", "ऐप डाउनलोड", "ऐप इंस्टॉल")),
+        "prize" to Cat(5, "Lottery / prize claim", listOf(
+            "lottery", "lucky draw", "you won", "you have won", "prize", "kbc", "लॉटरी", "इनाम", "जीते हैं",
+            "जीता है", "லாட்டரி", "பரிசு", "బహుమతి", "లాటరీ", "পুরস্কার", "লটারি", "बक्षीस")),
+        "digitalArrest" to Cat(5, "\"Digital arrest\" / fake officer threat", listOf(
+            "digital arrest", "डिजिटल अरेस्ट", "narcotics", "money laundering", "मनी लॉन्ड्रिंग", "ड्रग्स")),
+        "money" to Cat(4, "Asks to send money first", listOf(
+            "processing fee", "registration fee", "send money", "transfer money", "paisa bhejo", "paise bhejo",
+            "gift card", "collect request", "पैसे भेजो", "पैसे भेज", "पैसा भेजो", "पैसे ट्रांसफर", "பணம் அனுப்ப",
+            "డబ్బు పంపు", "টাকা পাঠান", "पैसे पाठवा")),
+        "kyc" to Cat(3, "Fake KYC / account update", listOf(
+            "kyc", "केवाईसी", "கேஒய்சி", "கேவைசி", "కేవైసీ", "কেওয়াইসি", "pan update", "aadhaar update", "आधार अपडेट")),
+        "threat" to Cat(3, "Threat: block / arrest / legal action", listOf(
+            "block", "suspend", "arrest", "legal action", "jail", "sim band", "band ho", "ब्लॉक", "बंद हो",
+            "बंद कर", "गिरफ्तार", "जेल", "अटक", "முடக்க", "கைது", "అరెస్ట్", "బ్లాక్", "গ্রেপ্তার", "ব্লক")),
+        "loan" to Cat(3, "Loan-app pressure", listOf(
+            "instant loan", "loan app", "recovery agent", "photo viral", "लोन ऐप", "लोन", "बदनाम", "loan")),
+        "link" to Cat(3, "Suspicious link", listOf(
+            "click the link", "click this link", "link par click", "bit.ly", "tinyurl", "http", ".apk",
+            "लिंक पर क्लिक", "लिंक खोल")),
+        "impersonation" to Cat(2, "Pretends to be bank / officer", listOf(
+            "bank officer", "bank manager", "reserve bank", "rbi$", "cbi$", "trai$", "customs", "courier", "parcel",
+            "income tax", "bank se bol", "बैंक से बोल", "बैंक मैनेजर", "आरबीआई", "कस्टम", "कूरियर", "पार्सल", "आयकर")),
+        "urgency" to Cat(2, "Creates urgency", listOf(
+            "urgent", "immediately", "right now", "turant", "abhi$", "jaldi", "24 hours", "24 ghante", "तुरंत",
+            "अभी", "जल्दी", "24 घंटे", "உடனடி", "உடனே", "వెంటనే", "এখনই", "लगेच")),
+    )
+
+    // "Do not share your OTP" is a warning, not a request.
+    private val safeAdvice = listOf(
+        "do not share", "don't share", "dont share", "never share", "never ask", "do not disclose",
+        "mat batayen", "mat bataye", "na batayen", "share na kare", "share na karen", "kisi ko na",
+        "साझा न करें", "न बताएं", "न बताये", "शेयर न करें", "किसी को न", "कोई नहीं मांगता", "कभी न बताएं",
+    )
+
+    private val zeroWidth = Regex("[" + 0x200b.toChar() + "-" + 0x200d.toChar() + "]")
+    private val spaces = Regex("\\s+")
+    private val regexCache = HashMap<String, Regex>()
+
+    private fun normalize(text: String) =
+        text.lowercase().replace(zeroWidth, "").replace(spaces, " ").trim()
+
+    private fun has(text: String, term: String): Boolean {
+        val mustEnd = term.endsWith("$")
+        val t = if (mustEnd) term.dropLast(1) else term
+        if (t.any { it.code >= 128 }) return text.contains(t)
+        val re = regexCache.getOrPut(term) {
+            Regex("(^|[^a-z0-9])" + Regex.escape(t) + (if (mustEnd) "([^a-z0-9]|$)" else ""))
+        }
+        return re.containsMatchIn(text)
+    }
+
+    fun analyze(raw: String): Result {
+        val text = normalize(raw)
+        val words = text.split(" ").filter { it.isNotEmpty() }
+        if (words.size < 3) return Result(Verdict.LISTENING, 0, emptyList(), false)
+
+        val safeWarn = safeAdvice.any { text.contains(it) }
+        var score = 0
+        var genuine = false
+        val signals = ArrayList<Signal>()
+        for ((code, cat) in cats) {
+            if (cat.terms.none { has(text, it) }) continue
+            if (code == "sensitive" && safeWarn) { genuine = true; continue }
+            score += cat.weight
+            signals += Signal(code, cat.label)
+        }
+        val verdict = when {
+            score >= 5 -> Verdict.SCAM
+            score >= 2 -> Verdict.UNSURE
+            else -> Verdict.SAFE
+        }
+        return Result(verdict, score, signals, genuine)
+    }
+}
