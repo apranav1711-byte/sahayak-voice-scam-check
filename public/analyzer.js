@@ -17,10 +17,16 @@ const CATEGORIES = {
     'processing fee', 'registration fee', 'send money', 'transfer money', 'paisa bhejo', 'paise bhejo',
     'gift card', 'collect request', 'पैसे भेजो', 'पैसे भेज', 'पैसा भेजो', 'पैसे ट्रांसफर', 'பணம் அனுப்ப',
     'డబ్బు పంపు', 'টাকা পাঠান', 'पैसे पाठवा'] },
+  // What a user says during a live call: "he is asking for money / threatening me".
+  demand: { weight: 5, label: 'Caller demands money', terms: [
+    'paisa maang', 'paise maang', 'paisa mang', 'paise mang', 'asking for money', 'wants money', 'demanding money',
+    'पैसे मांग', 'पैसा मांग', 'पैसे माँग', 'पैसा माँग', 'பணம் கேட்கிறார்', 'డబ్బు అడుగుతున్నాడు', 'টাকা চাইছে', 'पैसे मागत'] },
+  reported: { weight: 5, label: 'Caller is threatening you', terms: [
+    'dhamki de', 'dhamka', 'threatening', 'threatens', 'धमकी दे', 'धमका रहा', 'धमकी दी', 'மிரட்டுகிறார்', 'బెదిరిస్తున్నాడు', 'হুমকি দিচ্ছে', 'धमकी देत'] },
   kyc: { weight: 3, label: 'Fake KYC / account update', terms: [
     'kyc', 'केवाईसी', 'கேஒய்சி', 'கேவைசி', 'కేవైసీ', 'কেওয়াইসি', 'pan update', 'aadhaar update', 'आधार अपडेट'] },
   threat: { weight: 3, label: 'Threat: block / arrest / legal action', terms: [
-    'block', 'suspend', 'arrest', 'legal action', 'jail', 'sim band', 'band ho', 'ब्लॉक', 'बंद हो', 'बंद कर',
+    'block', 'suspend', 'arrest', 'legal action', 'jail', 'dhamki', 'threat', 'धमकी', 'धमका', 'மிரட்ட', 'బెదిరిం', 'হুমকি', 'sim band', 'band ho', 'ब्लॉक', 'बंद हो', 'बंद कर',
     'गिरफ्तार', 'जेल', 'अटक', 'முடக்க', 'கைது', 'అరెస్ట్', 'బ్లాక్', 'গ্রেপ্তার', 'ব্লক'] },
   loan: { weight: 3, label: 'Loan-app pressure', terms: [
     'instant loan', 'loan app', 'recovery agent', 'photo viral', 'लोन ऐप', 'लोन', 'बदनाम', 'loan'] },
@@ -64,10 +70,10 @@ function normalize(text) {
 /**
  * @returns {{verdict:'listening'|'safe'|'unsure'|'scam', score:number, signals:{code:string,label:string}[], genuineWarning:boolean}}
  */
-function analyze(rawText) {
+function analyze(rawText, minWords = 3) {
   const text = normalize(rawText);
   const words = text.split(' ').filter(Boolean);
-  if (words.length < 3) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
+  if (words.length < minWords || words.length === 0) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
 
   const safeAdvice = SAFE_ADVICE.some((p) => text.includes(p));
   let score = 0;
@@ -86,4 +92,6 @@ function analyze(rawText) {
   return { verdict, score, signals, genuineWarning };
 }
 
-module.exports = { analyze, normalize, CATEGORIES };
+const api = { analyze, normalize, CATEGORIES };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else window.SahayakAnalyzer = api;

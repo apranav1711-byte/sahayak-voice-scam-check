@@ -1,83 +1,139 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b5d3b">
-  <title>Sahayak – voice scam check</title>
+  <meta name="theme-color" content="#e8e0f7">
+  <meta name="description" content="Sahayak: a voice-first scam-call shield for India. Say or tap what the caller asks for and get a spoken warning in your language.">
+  <title>Sahayak – voice-first scam shield</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>सहायक <span>Sahayak</span></h1>
-    <div id="langs" role="group" aria-label="Language"></div>
-  </header>
+<div class="phone">
 
-  <main>
-    <section id="card" class="card idle" aria-live="assertive">
-      <div id="icon" class="icon">🎙️</div>
-      <p id="message">माइक दबाओ और बोलो</p>
-      <div id="signals"></div>
-    </section>
+  <!-- ===================== HOME ===================== -->
+  <section id="home" class="view active">
+    <header class="top">
+      <div class="logo">🛡</div>
+      <label class="pillsel"><span class="dot"></span><select id="lang" aria-label="Language"></select></label>
+      <div class="avatar" aria-hidden="true">S</div>
+    </header>
 
-    <button id="mic" class="mic" aria-label="Start or stop listening">
-      <span class="ring"></span><span class="mic-icon">🎙️</span>
-    </button>
-    <p id="status" class="status">&nbsp;</p>
-    <p id="aiLine" class="small"></p>
-    <a class="big green" href="sahayak.apk" download>📲 Get the Android app (floating circle on calls)</a>
+    <h1 class="hello">Hello 👋</h1>
+    <p class="sub">Stay safe from scam calls</p>
 
-    <section id="live" class="live" hidden></section>
+    <div class="tiles">
+      <button class="tile lav tall" id="tTalk">
+        <span class="ico">🎙️</span>
+        <b>Talk to<br>Sahayak</b>
+        <small>Let's try it now</small>
+      </button>
+      <button class="tile yel" id="tCheck">
+        <span class="badge">New</span>
+        <span class="ico">💬</span>
+        <b>Check a<br>message</b>
+      </button>
+      <a class="tile dark" href="tel:1930">
+        <span class="ico">📞</span>
+        <b>Report on<br>1930</b>
+      </a>
+    </div>
 
-    <section id="quick" class="quick" hidden>
-      <p id="quickHint"></p>
-      <button data-hint="otp maang raha hai">🔢 OTP मांग रहा है</button>
-      <button data-hint="send money paisa bhejo">💸 पैसे मांग रहा है</button>
-      <button data-hint="arrest block turant legal action">⚠️ धमकी दे रहा है</button>
-    </section>
+    <div class="sect"><b>Recent checks</b><button id="clearHist" class="link">Clear</button></div>
+    <ul id="recent" class="list"></ul>
+    <div class="spacer"></div>
+  </section>
 
-    <section id="follow" class="follow" hidden>
-      <p id="followQ"></p>
-      <div class="row">
-        <button id="sharedYes" class="danger">हाँ / Yes</button>
-        <button id="sharedNo" class="ok">नहीं / No</button>
+  <!-- ===================== CHAT ===================== -->
+  <section id="chat" class="view">
+    <header class="top2">
+      <button class="round" id="back" aria-label="Back">‹</button>
+      <div class="title">Sahayak <span class="caret">⌄</span></div>
+      <button class="round" id="clearChat" aria-label="New chat">⋯</button>
+    </header>
+
+    <div id="thread" class="thread" aria-live="polite"></div>
+
+    <div class="quick" id="quick">
+      <button data-p="otp maang raha hai">🔢 OTP</button>
+      <button data-p="paisa maang raha hai send money">💸 Money</button>
+      <button data-p="dhamki arrest block turant legal action">⚠️ Threat</button>
+      <button data-p="click this link install anydesk apk">🔗 Link / app</button>
+    </div>
+
+    <form class="composer" id="form">
+      <input id="q" autocomplete="off" placeholder="What did the caller say? Type or speak…" aria-label="Message">
+      <button type="button" class="mic" id="mic" aria-label="Speak">🎙</button>
+      <button type="submit" class="plus" aria-label="Check">➤</button>
+    </form>
+  </section>
+
+  <!-- ===================== FACTS ===================== -->
+  <section id="facts" class="view">
+    <header class="top2">
+      <button class="round" id="back2" aria-label="Back">‹</button>
+      <div class="title">Scam facts</div>
+      <span class="round ghost"></span>
+    </header>
+
+    <div class="scroll">
+      <div class="stat lav">
+        <small>Lost to cyber fraud in India, 2024</small>
+        <div class="big">₹22,845 crore</div>
+        <p>36.4 lakh financial-fraud complaints. Up 206% from ₹7,465 crore in 2023.</p>
       </div>
-    </section>
 
-    <section class="actions">
-      <a id="call1930" class="big red" href="tel:1930">📞 Report on 1930</a>
-      <a id="callFamily" class="big" href="#" hidden>👨‍👩‍👦 Call family</a>
-      <a id="waFamily" class="big green" href="#" target="_blank" rel="noopener" hidden>💬 WhatsApp family</a>
-    </section>
+      <div class="card">
+        <div class="cap">Biggest scam types in 2024 <i>(₹ crore)</i></div>
+        <div class="vbars" id="typeBars"></div>
+      </div>
 
-    <details class="box" open>
-      <summary>✍️ Type or paste a message / call details</summary>
-      <textarea id="manual" rows="3" placeholder="e.g. Your KYC is pending, click this link or your account will be blocked"></textarea>
-      <button id="check" class="primary">Check</button>
-    </details>
+      <div class="card">
+        <div class="cap">Losses, 2023 vs 2024 <i>(₹ crore)</i></div>
+        <div class="vbars" id="yearBars"></div>
+      </div>
 
-    <details class="box">
-      <summary>👤 Family contact</summary>
-      <input id="famName" placeholder="Name (e.g. Beta)">
-      <input id="famNum" inputmode="tel" placeholder="Phone with country code, e.g. 919876543210">
-      <button id="saveFam" class="primary">Save</button>
-    </details>
+      <div class="plan yel">
+        <div class="planhead"><span class="planico">📲</span><div><b>Get the Android app</b><small>Floating circle over unknown calls</small></div><span class="tag">Free</span></div>
+        <ul class="ticks"><li>Appears only for unknown numbers</li><li>Say or tap what the caller asks</li><li>Spoken warning in 6 languages</li></ul>
+        <a class="cta" href="sahayak.apk" download>Download the APK</a>
+        <small class="fine">Allow “install unknown apps”, then switch on Accessibility → Sahayak.</small>
+      </div>
 
-    <details class="box">
-      <summary>🕘 Past checks</summary>
-      <ul id="history"></ul>
-    </details>
+      <div class="card">
+        <div class="cap">Family member to alert</div>
+        <input id="famName" class="field" placeholder="Name, e.g. Beta">
+        <input id="famNum" class="field" inputmode="tel" placeholder="Phone number">
+        <button class="cta dark2" id="saveFam">Save</button>
+      </div>
 
-    <details class="box">
-      <summary>🧪 Try a sample call</summary>
-      <div class="samples" id="samples"></div>
-    </details>
+      <div class="card">
+        <div class="cap">Stay safe</div>
+        <ul class="ticks tight">
+          <li>No bank or officer ever asks for your OTP, PIN or CVV.</li>
+          <li>“Digital arrest” does not exist. Hang up.</li>
+          <li>Never install AnyDesk or an APK because a caller says so.</li>
+          <li>Report fraud on <b>1930</b> or cybercrime.gov.in.</li>
+        </ul>
+      </div>
 
-    <p class="small">Audio is never saved. Only the text is checked, on your device and our server, then forgotten.</p>
-  </main>
+      <p class="fine src">Sources: MHA reply in Parliament via <a href="https://telanganatoday.com/indians-lost-a-whopping-rs-22845-crore-to-cyber-fraud-in-2024-govt" target="_blank" rel="noopener">Telangana Today</a>; I4C figures via <a href="https://riskawareness.in/indias-cyber-fraud-crisis-escalates-36-lakh-cases-rs-22845-crore-lost-in-2024/" target="_blank" rel="noopener">Risk Awareness</a>. Digital-arrest amount is the reported range (₹1,900–2,000 crore).</p>
+      <div class="spacer"></div>
+    </div>
+  </section>
 
-  <script src="i18n.js"></script>
-  <script src="app.js"></script>
+  <!-- ===================== NAV ===================== -->
+  <nav class="nav" aria-label="Sections">
+    <button data-v="home" class="on" aria-label="Home">🏠</button>
+    <button data-v="chat" aria-label="Check">💬</button>
+    <button data-v="facts" aria-label="Facts">📊</button>
+  </nav>
+</div>
+
+<script src="i18n.js"></script>
+<script src="analyzer.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

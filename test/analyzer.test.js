@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { analyze } = require('../analyzer');
+const { analyze } = require('../public/analyzer');
 
 const verdict = (t) => analyze(t).verdict;
 
@@ -43,4 +43,14 @@ test('weak signals alone are only "unsure"', () => {
 
 test('words that merely contain "pin" or "abhi" do not trigger', () => {
   assert.strictEqual(verdict('I bought a pink shirt and my friend Abhishek liked it'), 'safe');
+});
+
+const live = (txt) => analyze(txt, 1).verdict;
+
+test('live call: a user reporting what the caller asks is a scam', () => {
+  assert.strictEqual(live('otp maang raha hai'), 'scam');
+  assert.strictEqual(live('paisa maang raha hai send money'), 'scam');
+  assert.strictEqual(live('dhamki de raha hai'), 'scam');
+  assert.strictEqual(live('वो पैसे मांग रहा है'), 'scam');
+  assert.strictEqual(live('click this link install anydesk apk'), 'scam');
 });
