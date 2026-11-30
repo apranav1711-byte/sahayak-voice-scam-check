@@ -49,8 +49,8 @@ button { cursor: pointer; border: 0; background: none; }
 .sect { display: flex; justify-content: space-between; align-items: center; margin: 26px 2px 10px; }
 .sect b { font-size: 18px; }
 .link { color: var(--muted); font-size: 14px; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.list li { display: flex; align-items: center; gap: 12px; background: #f3f1fb; border-radius: 20px; padding: 12px 14px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.list li { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 12px; background: #f3f1fb; border-radius: 20px; padding: 12px 14px; }
 .list .ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: #fff; }
 .list .tx { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list .tm { color: var(--muted); font-size: 12px; }

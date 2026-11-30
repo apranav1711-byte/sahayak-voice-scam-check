@@ -220,19 +220,19 @@ class BubbleService : Service(), TextToSpeech.OnInitListener {
 
         // "What is the caller asking for?" Four big buttons (the voice option does the same thing).
         val c = pack.code
-        fun tile(label: String, phrase: String) = button(label, 0xFF37474F.toInt()) { addHint(phrase) }.apply {
-            textSize = 19f; layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+        fun tile(label: String, phrase: String, color: Int) = button(label, color) { addHint(phrase) }.apply {
+            setTextColor(0xFF1D1B24.toInt()); textSize = 19f; layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
         }
         hintRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         hintRow.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(tile("🔢  OTP", "otp maang raha hai"))
-            addView(tile("💸  " + UiText.money(c), "paisa maang raha hai send money"))
+            addView(tile("🔢  OTP", "otp maang raha hai", 0xFFD9D1FB.toInt()))
+            addView(tile("💸  " + UiText.money(c), "paisa maang raha hai send money", 0xFFFFE7A6.toInt()))
         })
         hintRow.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(tile("⚠️  " + UiText.threat(c), "dhamki arrest block turant legal action"))
-            addView(tile("🔗  " + UiText.link(c), "click this link install anydesk apk"))
+            addView(tile("⚠️  " + UiText.threat(c), "dhamki arrest block turant legal action", 0xFFFFE7A6.toInt()))
+            addView(tile("🔗  " + UiText.link(c), "click this link install anydesk apk", 0xFFD9D1FB.toInt()))
         })
 
         followText = TextView(this).apply { textSize = 18f; setTextColor(0xFF1B1B1B.toInt()) }
@@ -292,7 +292,7 @@ class BubbleService : Service(), TextToSpeech.OnInitListener {
             Verdict.LISTENING -> Quad("🎙 ", UiText.ask(pack.code), 0xFF1565C0.toInt(), Color.WHITE)
         }
         titleView.text = icon + text
-        card.background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(bg); setStroke(dp(4), border) }
+        card.background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(bg); setStroke(dp(3), border) }
     }
 
     private data class Quad(val a: String, val b: String, val c: Int, val d: Int)

@@ -24,9 +24,11 @@ import android.widget.TextView
 /** Set-up screen: grant the permissions once, pick a language, save a family contact, try it. */
 class MainActivity : Activity() {
 
-    private val green = 0xFF0B5D3B.toInt()
-    private val ink = 0xFF1B1B1B.toInt()
-    private val grey = 0xFF5F6B66.toInt()
+    private val green = 0xFF25272C.toInt()   // dark accent (buttons)
+    private val lav = 0xFFD9D1FB.toInt()
+    private val yel = 0xFFFFE7A6.toInt()
+    private val ink = 0xFF1D1B24.toInt()
+    private val grey = 0xFF8A8796.toInt()
 
     private lateinit var setupBody: LinearLayout
     private lateinit var setupTitle: TextView
@@ -34,6 +36,10 @@ class MainActivity : Activity() {
     private lateinit var resultCard: LinearLayout
     private lateinit var resultText: TextView
     private lateinit var resultWhy: TextView
+    private lateinit var langPill: TextView
+    private lateinit var checkInput: EditText
+    private lateinit var scrollView: ScrollView
+    private lateinit var checkCard: View
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -67,7 +73,7 @@ class MainActivity : Activity() {
 
     private fun input(hint: String, value: String, type: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
         this.hint = hint; setText(value); inputType = type; textSize = 17f; setSingleLine()
-        background = rounded(0xFFF1F6F3.toInt(), 12); setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = rounded(0xFFF3F1FB.toInt(), 16); setPadding(dp(14), dp(12), dp(14), dp(12))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
     }
 
@@ -75,21 +81,49 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(28)) }
 
-        // Header
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = rounded(green, 24); setPadding(dp(20), dp(20), dp(20), dp(20))
+        // Top bar: logo, language pill, avatar
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(text("🛡", 22f, false, Color.WHITE).apply {
+            gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(green) }
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+        })
+        langPill = text("", 16f, true).apply {
+            background = rounded(Color.WHITE, 30); setPadding(dp(16), dp(10), dp(16), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10) }
         }
-        header.addView(text("🛡  Sahayak", 30f, true, Color.WHITE))
-        header.addView(text("Scam-call protection in your language", 16f, false, 0xFFD7EBDF.toInt()).apply { setPadding(0, dp(4), 0, 0) })
-        root.addView(header)
+        top.addView(langPill)
+        root.addView(top)
+        root.addView(text("Hello 👋", 44f, false).apply { setPadding(0, dp(22), 0, 0) })
+        root.addView(text("Stay safe from scam calls", 16f, false, grey))
 
-        // How it works
-        val how = card("How it works", root)
-        how.addView(text("1.  A stranger calls: a green circle appears\n2.  Tap it, then say or tap what they ask for\n3.  Sahayak warns you out loud: hang up", 16f, false, grey)
-            .apply { setLineSpacing(0f, 1.25f) })
+        // Tiles (same idea as the web version): talk / check / report
+        fun tile(icon: String, title: String, sub: String, bg: Int, fg: Int, h: Int, badge: Boolean = false, onClick: () -> Unit) =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.BOTTOM; background = rounded(bg, 28)
+                setPadding(dp(16), dp(14), dp(16), dp(16)); setOnClickListener { onClick() }
+                addView(text(icon, 20f).apply {
+                    gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x99FFFFFF.toInt()) }
+                    layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { bottomMargin = dp(if (h > 200) 150 else 18) }
+                })
+                addView(text(title, 19f, true, fg))
+                if (sub.isNotEmpty()) addView(text(sub, 13f, false, 0xFF4D4870.toInt()))
+                layoutParams = LinearLayout.LayoutParams(0, dp(h), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }
+            }
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) } }
+        grid.addView(tile("🎙", "Talk to Sahayak", "Let's try it now", lav, ink, 316) {
+            if (Settings.canDrawOverlays(this)) { BubbleService.show(this, test = true); moveTaskToBack(true) }
+            else resultText.text = "Allow \"Show the circle over calls\" first."
+        })
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        right.addView(tile("💬", "Check a message", "", yel, ink, 152) { scrollView.post { scrollView.smoothScrollTo(0, checkCard.top) }; checkInput.requestFocus() }
+            .apply { layoutParams = LinearLayout.LayoutParams(-1, dp(152)).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) } })
+        right.addView(tile("📞", "Report on 1930", "", green, Color.WHITE, 152) { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))) }
+            .apply { layoutParams = LinearLayout.LayoutParams(-1, dp(152)).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) } })
+        grid.addView(right)
+        root.addView(grid)
 
         // Setup
-        val setup = card("Set up", root)
+        val setup = card("Protection status", root)
         setupTitle = text("", 14f, false, grey)
         setup.addView(setupTitle)
         setupBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -111,13 +145,11 @@ class MainActivity : Activity() {
         })
 
         // Try it
-        val tryIt = card("Try it", root)
-        tryIt.addView(bigButton("Show the green circle", green) {
-            if (Settings.canDrawOverlays(this)) { BubbleService.show(this, test = true); moveTaskToBack(true) }
-            else resultText.text = "Allow \"Display over other apps\" first."
-        })
+        val tryIt = card("Check a message", root)
+        checkCard = tryIt
         val sample = input("Type or paste what the caller said", "Main bank se bol raha hoon, aapka KYC pending hai, account block ho jayega, abhi OTP batao")
             .apply { setSingleLine(false); minLines = 2 }
+        checkInput = sample
         tryIt.addView(sample)
         tryIt.addView(bigButton("Check this text", 0xFF1565C0.toInt()) { checkText(sample.text.toString()) })
         resultCard = LinearLayout(this).apply {
@@ -132,7 +164,8 @@ class MainActivity : Activity() {
         root.addView(text("Audio is never saved. Everything stays on this phone. Sahayak is a helper, not a guarantee: " +
             "never share an OTP, PIN or money on a call.", 13f, false, grey).apply { setPadding(dp(4), dp(16), dp(4), 0) })
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(0xFFF1F6F3.toInt()); addView(root) })
+        scrollView = ScrollView(this).apply { setBackgroundColor(0xFFF3F0FB.toInt()); addView(root) }
+        setContentView(scrollView)
     }
 
     override fun onResume() {
@@ -200,6 +233,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshLangs() {
+        langPill.text = "●  " + Prefs.lang(this).name
         langBody.removeAllViews()
         val current = Prefs.lang(this).code
         for (chunk in Messages.all.chunked(3)) {
