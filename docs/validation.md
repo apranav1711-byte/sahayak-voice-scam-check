@@ -1,10 +1,10 @@
-# Sahayak 2.0.3 evaluation record
+# Sahayak 2.1.0 evaluation record
 
 13 December 2026. These are developer tests using scripted inputs. No participant study or live carrier-call success rate is claimed.
 
 ## Rule consistency
 
-The [40 shared examples](../android/app/src/test/resources/phrases.tsv) contain 18 high-risk requests, four uncertain cases and 18 controls. The [Kotlin test](../android/app/src/test/java/com/sahayak/scamguard/SharedPhraseTest.kt) and [two JavaScript tests](../test/shared.test.js) pass the same cases through the Android, browser and meeting text engines. Each matched all 40 expected verdicts. The 54 software tests include these three tests. The examples were used during development, so the score measures regression coverage only.
+The [72 shared examples](../android/app/src/test/resources/phrases.tsv) contain 36 high-risk requests, five uncertain cases and 31 controls. The [Kotlin test](../android/app/src/test/java/com/sahayak/scamguard/SharedPhraseTest.kt) and [two JavaScript tests](../test/shared.test.js) pass the same cases through the Android, browser and meeting text engines. Each matched all 72 expected verdicts. The 56 software tests include these three tests. The examples were used during development, so the score measures regression coverage only.
 
 | Phrase | Before | Current |
 |---|---|---|
@@ -14,7 +14,21 @@ The [40 shared examples](../android/app/src/test/resources/phrases.tsv) contain 
 | Never read out your OTP | Treated as a demand | Recognized as advice |
 | Delivery OTP | Follow-up | Follow-up preserved |
 
-## Synthetic speech through local Whisper
+## New scenarios in 2.1.0
+
+The detector now pairs the requested action with the purpose. A screen-sharing request by itself can prompt caution. A request to share a bank screen triggers an alert. The browser groups adjacent labeled turns by speaker. Raw tab audio has no speaker labels, so it cannot distinguish voices in a group call.
+
+We generated six additional Windows speech clips in English and passed them through local Whisper using /en and the meeting rules. The three requests below triggered warnings. The three controls did not. This is a small scripted regression check.
+
+| Warning | Control |
+|---|---|
+| Scan this QR code to receive your refund | Scan this QR code for the menu |
+| Do not hang up. Move your savings to a safe account | Do not install AnyDesk |
+| Share your screen to check your bank account | Never share your screen |
+
+Browser checks covered all six landing examples, bank and delivery choices, ride verification, recovery help, resetting after a warning and viewport widths of 320, 390 and 1366 pixels. No report, call or family message was sent.
+
+## Earlier synthetic speech through local Whisper
 
 Windows desktop speech synthesis generated six English clips with alternating Zira and David voices at 16 kHz mono. Each clip went to the running local /auto endpoint as float32 samples, then through the meeting rules. Times include the local HTTP request and decoding. They exclude recording, automatic chunking, scoring and warning playback. The measured build already contained the indirect-digit fix. A later addition covered passcode wording in the text fixtures.
 
@@ -29,7 +43,7 @@ Windows desktop speech synthesis generated six English clips with alternating Zi
 
 The three requests and three controls produced the intended outcomes. A real caller may phrase a request indirectly, use background noise or switch languages. A quiet result gives no assurance about identity.
 
-## Browser audio and latency
+## Browser audio and latency measured on 2.0.3
 
 In the updated checker, selecting English or Hindi sends audio to the corresponding local Whisper route. Auto detect remains the default for other languages and mixed speech. We reduced the required quiet interval from six audio blocks to four, or about 512 ms. Shorter gaps can split hesitant speech. The rolling transcript retains context.
 
@@ -58,7 +72,7 @@ To repeat manually, connect the local checker to a consenting tab playing the sa
 
 ## Android and launch limits
 
-The debug build passed 25 Android unit tests and local lint with one target SDK warning. The web suite passed 29 tests. The Realme RMX3940 accepted the update. Opening the new OTP button requires no microphone, accessibility or overlay permission. It offers an immediate text-based decision if audio stalls.
+The debug build passed 25 Android unit tests and local lint with one target SDK warning. The web suite passed 31 tests. The Realme RMX3940 ran the earlier shortcut checks on version 2.0.3. Opening the new OTP button requires no microphone, accessibility or overlay permission. It offers an immediate text-based decision if audio stalls.
 
 An earlier cellular test missed both voices. Android can silence the microphone. There is no direct cellular downlink. Repeat with consent, then separately test headset, speakerphone and no microphone permission. Record failure to capture as a failure even if the tap fallback works.
 

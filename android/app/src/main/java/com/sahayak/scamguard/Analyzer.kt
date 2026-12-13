@@ -17,6 +17,9 @@ object Analyzer {
     private class Cat(val weight: Int, val label: String, val terms: List<String>)
 
     private val cats = linkedMapOf(
+        "qrRefund" to Cat(5, "QR scan to receive money", emptyList()),
+        "forcedTransfer" to Cat(5, "Transfer under pressure or to a supposed safe account", emptyList()),
+        "financialScreen" to Cat(5, "Screen sharing during a financial request", emptyList()),
         "sensitive" to Cat(5, "Asks for OTP / PIN / password", listOf(
             "o t p", "o.t.p", "ओ टी पी", "otp", "ओटीपी", "ओटिपी", "ஓடிபி", "ఓటీపీ", "ওটিপি", "cvv", "pin$", "password", "पासवर्ड", "पिन",
             "card number", "कार्ड नंबर", "कार्ड का नंबर", "upi pin", "verification code", "code batao", "कोड बताओ")),
@@ -69,6 +72,22 @@ object Analyzer {
     private val bank = listOf("bank", "payment", "account", "login", "upi", "card", "password", "cvv", "kyc", "withdraw", "transfer", "refund", "बैंक", "खाता", "लॉगिन", "पैसे भेज", "வங்கி", "బ్యాంక్", "ব্যাংক", "बँक", "लॉगिन", "பணம் செலுத்த", "లాగిన్", "লগইন")
     private val delivery = listOf("delivery", "parcel", "amazon", "flipkart", "courier", "डिलीवरी", "पार्सल", "டெலிவரி", "பார்சல்", "డెలివరీ", "পার্সেল", "ডেলিভারি", "डिलिव्हरी")
     private val ride = listOf("uber", "ola$", "ride", "cab$", "taxi", "कैब", "राइड", "टैक्सी", "டாக்ஸி", "క్యాబ్", "ক্যাব", "टॅक्सी")
+    // Keep contextual rules aligned with public/analyzer.js using the shared phrase suite.
+    private val protectiveAction = Regex("""\b(?:never|do not|don't|dont) (?:scan (?:the |a |this )?q[ .-]?r(?: code)?|(?:install|download|open) (?:the )?(?:any ?desk|teamviewer|this app|this application)|share (?:your |the )?screen|(?:send|transfer) (?:any )?money)\b|(?:screen share|qr(?: code)? scan|paise transfer) (?:mat karo|na kare)|(?:स्क्रीन शेयर|क्यूआर कोड स्कैन|पैसे ट्रांसफर) (?:मत करो|न करें)""")
+    private val qrAction = Regex("""\b(?:scan (?:this |the |my |a |your )?q[ .-]?r|q[ .-]?r(?: code)? (?:ko )?scan (?:kar|ki))|(?:क्यूआर|क्यू आर|qr)(?: कोड)?(?: को)? स्कैन (?:कर|की)""")
+    private val incoming = Regex("""\b(?:refund|cashback|cash back|receive (?:your |the |a )?(?:money|payment|funds)|get (?:paid|your money)|paise (?:lene|pane|milenge)|paisa (?:lene|mil))\b|रिफंड|कैशबैक|पैसे (?:लेने|पाने|मिल)""")
+    private val transferAction = Regex("""\b(?:move|transfer|send|deposit|shift|wire) (?:all |your |the |some |my |this ){0,3}(?:money|savings|funds|balance|cash|amount|rupees|rs\b)|\b(?:paise|paisa|pese) (?:bhej|transfer|daal)|पैसे (?:भेज|ट्रांसफर|डाल)""")
+    private val isolation = Regex("""\b(?:(?:do not|don't|dont) (?:hang up|tell (?:anyone|your family)|disconnect|call (?:your bank|anyone))|stay on (?:the )?(?:line|call)|keep (?:this|it) (?:a )?secret|kisi ko mat bata|(?:call|phone) mat (?:kaat|kat))|किसी को मत बता|कॉल मत काट|फोन मत काट""")
+    private val holdingAccount = Regex("""\b(?:safe|secure|temporary|verification|protective|rbi) (?:bank )?account\b|सुरक्षित खाते""")
+    private val screenAction = Regex("""\b(?:share (?:your |the )?screen|start screen sharing|screen share (?:kar|ki))|स्क्रीन शेयर (?:कर|की)""")
+    private val finance = Regex("""\b(?:bank|banking|upi|refund|account|payment|kyc|wallet|card|transaction)\b|बैंक|यूपीआई|खाता|भुगतान|रिफंड""")
+
+    private fun contextualSignals(text: String) = buildSet {
+        if (qrAction.containsMatchIn(text) && incoming.containsMatchIn(text)) add("qrRefund")
+        if (transferAction.containsMatchIn(text) && (isolation.containsMatchIn(text) || holdingAccount.containsMatchIn(text))) add("forcedTransfer")
+        if (screenAction.containsMatchIn(text) && finance.containsMatchIn(text)) add("financialScreen")
+    }
+
     private val otpLetters = Regex("""\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी""")
     private val sbiLetters = Regex("""\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई""")
     // Cross-platform cases live in src/test/resources/phrases.tsv.
@@ -96,7 +115,9 @@ object Analyzer {
 
     /** [minWords] = 3 for pasted text; 1 during a live call, where the user reports short phrases like "OTP maang raha hai". */
     fun analyze(raw: String, minWords: Int = 3): Result {
-        val text = normalize(raw)
+        val original = normalize(raw)
+        val text = original.replace(protectiveAction, " advice ")
+        val matched = contextualSignals(text)
         val words = text.split(" ").filter { it.isNotEmpty() }
         if (words.isEmpty()) return Result(Verdict.LISTENING, 0, emptyList(), false)
 
@@ -107,7 +128,8 @@ object Analyzer {
         var genuine = false
         val signals = ArrayList<Signal>()
         for ((code, cat) in cats) {
-            if (!(code == "sensitive" && indirect) && cat.terms.none { has(text, it) }) continue
+            if (code == "remote" && "financialScreen" in matched) continue
+            if (code !in matched && !(code == "sensitive" && indirect) && cat.terms.none { has(text, it) }) continue
             if (code == "sensitive" && safeWarn && !indirect) { genuine = true; continue }
             score += cat.weight
             signals += Signal(code, cat.label)
@@ -124,10 +146,14 @@ object Analyzer {
             }
             if (context.isNotEmpty()) score = 2
         }
+        if (score == 0 && screenAction.containsMatchIn(text)) {
+            score = 2
+            signals += Signal("screenCheck", "Screen sharing requested")
+        }
         val verdict = when {
             score >= 5 -> Verdict.SCAM
             score >= 2 -> Verdict.UNSURE
-            words.size < minWords && !genuine -> Verdict.LISTENING
+            words.size < minWords && original == text && !genuine -> Verdict.LISTENING
             else -> Verdict.SAFE
         }
         return Result(verdict, score, signals, genuine, context)

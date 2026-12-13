@@ -1,6 +1,6 @@
 # Sahayak product and engineering handbook
 
-Version 2.0.3, Scaler × Wispr finale, 13 December 2026
+Version 2.1.0, Scaler × Wispr finale, 13 December 2026
 
 [Try the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [Slides](Sahayak.pptx) · [Demo script](demo-script.md) · [Release notes](release-notes.md) · [Build instructions](../README.md#3-try-it)
 
@@ -28,7 +28,7 @@ A score measures matched rules. It cannot establish identity, estimate a probabi
 | [Landing page](https://apranav1711-byte.github.io/sahayak-voice-scam-check/) | Synthetic caller, captions, audio warning, interactive orb and examples | Illustrates the product. The sample has a known outcome. |
 | Public web checker | Typed text, browser speech input or dictation, with context questions and warnings | No local Meet service on GitHub Pages. Browser recognition can use the network. |
 | Laptop live checker | Consented remote tab audio, local transcription, rules and spoken Hindi warning | Requires a running Python service and a browser offering tab audio. No verified caller number. |
-| [Android debug build](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.3) | Voice description, category buttons, optional screening, local model, family help | Android controls access to the microphone. No direct cellular audio feed. |
+| [Android debug build](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.1.0) | Voice description, category buttons, optional screening, local model, family help | Android controls access to the microphone. No direct cellular audio feed. |
 
 The six interface languages are Hindi, English, Marathi, Bengali, Tamil and Telugu. Speech model language support, installed speech voices and rule coverage are separate. A translated screen gives no assurance of recognition quality for an accent or mixed-language call.
 
@@ -88,6 +88,12 @@ flowchart TD
 
 The team built the capture workflow, contextual decisions, UI, warning delivery and report review. Whisper supplies transcription. Wispr Flow can enter dictated text in a field. It does not transcribe the shared Meet track in this implementation. No Truecaller feed is connected.
 
+## When the purpose matters
+
+The rules check for a refund paired with a QR scan, a transfer paired with pressure or a supposed safe account, and screen sharing paired with financial context. Bank identity and caller reports stay separate. The action-specific text uses six language packs. The desktop audio alert remains a fixed Hindi warning. See [NPCI fraud awareness](https://www.npci.org.in/fraud-awareness) for the payment rationale.
+
+After a live warning, choose **Already shared something?** to stop tab capture and view next steps. The user can contact their bank and choose whether to open [India’s reporting portal](https://cybercrime.gov.in/) or call 1930. This button does not end the Meet call. The browser masks groups of three or more numeric digits in shared-tab captions and submitted message bubbles. This display filter does not remove spoken number words, raw dictation input or data passed through recognition. Use fictional examples.
+
 ## How decisions can fail
 
 The web engine normalizes text and adds each matched category once. A sensitive code without enough context can lead to a question. At 5 points the high-risk branch activates. Scores of 2–4 prompt uncertainty. Short incomplete input can keep listening. Protective advice can suppress a sensitive term, while a separate demand can still trigger a warning.
@@ -131,10 +137,10 @@ The Python service binds to loopback. The Node process listens on all interfaces
 
 ## Verification and release checklist
 
-- Run `node --test test/*.test.js` from the root. The finale suite has 29 web, API and behavior tests. See [tests](../test/) and [CI](../.github/workflows/checks.yml).
+- Run `node --test test/*.test.js` from the root. The finale suite has 31 web, API and behavior tests. See [tests](../test/) and [CI](../.github/workflows/checks.yml).
 - Install JDK 17 and Android SDK 34. Run `powershell -File android/prepare-voice.ps1` from the root, then `cd android` and `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug`. The 25 Android unit tests cover scoring, microphone windows and regressions. The build writes the debug APK under app/build/outputs/apk/debug.
 - Follow the [manual checklist](engineering.md). A public mobile Lighthouse run scored 96 for performance and 100 for accessibility, best practices and SEO. It measured the landing page only.
-- The Realme RMX3940 test missed both voices on a cellular call. The revised meter and input retry need another real call. A synthetic shared-tab warning passed. A live two-person Meet session remains unverified.
+- The earlier Realme RMX3940 test missed both voices on a cellular call. The revised meter and input retry need another real call. A synthetic shared-tab warning passed. A live two-person Meet session remains unverified.
 - Before a wider release, expand the shared fixtures and add signed distribution, permission review and device testing. Benchmark cold start, memory, battery and time from the end of speech to the first audible warning.
 
 ## Evidence and proposed field study

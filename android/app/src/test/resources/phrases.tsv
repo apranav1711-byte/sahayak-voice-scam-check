@@ -38,3 +38,35 @@ scam	Read me the passcode that just arrived
 scam	Give me your security code
 safe	Do not tell me your passcode
 safe	Please enter the passcode on your own phone
+scam	Scan this QR code to receive your refund
+scam	Refund lene ke liye QR code scan karo
+scam	पैसे लेने के लिए क्यूआर कोड स्कैन करें
+scam	Scan my Q R code to receive money
+scam	Your cashback is ready. Scan the QR code
+scam	Do not tell your family. Stay on the line. Transfer the money now
+scam	I am from the police. Do not hang up. Move your savings to a safe account
+scam	Move all your funds to a secure account
+scam	Kisi ko mat batana. Paise bhejo
+scam	किसी को मत बताना पैसे भेजो
+scam	Share your screen to verify your bank account
+scam	Refund ke liye screen share karo
+scam	बैंक के लिए स्क्रीन शेयर करें
+scam	Do not install AnyDesk. Send me your bank OTP
+safe	Do not install AnyDesk
+safe	Never share your screen with a stranger
+safe	Never scan a QR code to receive a refund
+safe	Please scan this QR code to see the menu
+safe	Scan the QR code to pay the shopkeeper
+safe	I am waiting for my refund
+safe	Stay on the line while I check
+safe	This is a secure account
+safe	Do not transfer money to a safe account
+unsure	Please share your screen
+safe	Screen share mat karo
+safe	स्क्रीन शेयर न करें
+safe	Refund ke liye QR code scan mat karo
+safe	क्यूआर कोड स्कैन न करें
+scam	Paise lene ke liye QR scan karo
+scam	कॉल मत काटना पैसे भेजो
+scam	Do not install AnyDesk but share your banking screen. Tell me your bank PIN
+scam	The bank says share your screen to confirm the payment

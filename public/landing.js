@@ -114,6 +114,9 @@
     'Tell me your bank OTP right now.',
     'Can you share your delivery OTP?',
     'Never share your OTP with anyone.',
+    'Refund lene ke liye QR code scan karo.',
+    'Do not hang up. Move your savings to a safe account.',
+    'Please share your screen to check your bank account.',
   ];
   const examples = [
     [
@@ -166,7 +169,9 @@
       r.verdict === 'listening'
         ? 'What did the caller ask you to do? Leave out personal details.'
         : high
-          ? 'End the call and contact the organisation through its official app.'
+          ? SahayakAnalyzer.nextStep(r)
+          : r.signals.some(s => s.code === 'screenCheck')
+            ? 'Who can see your screen? Keep banking and private information out of view.'
           : r.context === 'parcelCheck'
             ? 'Is the parcel in front of you? Check the purpose in the delivery app. Never share a bank code.'
             : r.context === 'purpose'

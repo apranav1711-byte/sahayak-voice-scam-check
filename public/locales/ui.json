@@ -78,7 +78,13 @@
     "saveCode": "Hang up. Keep passwords, OTPs and PINs private.",
     "micBlocked": "No mic signal. Check microphone access. During calls, use the buttons if Android blocks audio.",
     "quietMic": "Too quiet. Speak near the phone. For a caller, try speakerphone with consent.",
-    "quickOtp": "Check an OTP without the mic"
+    "quickOtp": "Check an OTP without the mic",
+    "qrRefund": "QR refund",
+    "forcedTransfer": "Pressured transfer",
+    "financialScreen": "Banking screen share",
+    "screenCheck": "Screen sharing",
+    "qrAdvice": "Hang up. Never scan a QR code or enter a UPI PIN to receive money.",
+    "screenAdvice": "Stop sharing your screen. Hang up and check directly with your bank."
   },
   "hi": {
     "talk": "सहायक से बात करें",
@@ -159,7 +165,13 @@
     "saveCode": "कॉल काट दें। पासवर्ड, OTP या पिन न बताएँ।",
     "micBlocked": "माइक से आवाज़ नहीं मिली। माइक की अनुमति जाँचें। कॉल में आवाज़ बंद हो तो नीचे के बटन दबाएँ।",
     "quietMic": "आवाज़ धीमी है। फ़ोन के पास बोलें। सहमति से स्पीकर चालू करके कोशिश करें।",
-    "quickOtp": "बिना माइक OTP जाँचें"
+    "quickOtp": "बिना माइक OTP जाँचें",
+    "qrRefund": "QR से रिफंड",
+    "forcedTransfer": "पैसे भेजने का दबाव",
+    "financialScreen": "बैंक की स्क्रीन साझा करना",
+    "screenCheck": "स्क्रीन साझा करना",
+    "qrAdvice": "कॉल काटें। पैसे पाने के लिए QR स्कैन न करें और UPI पिन न डालें।",
+    "screenAdvice": "स्क्रीन शेयर करना बंद करें। कॉल काटें और सीधे बैंक से पुष्टि करें।"
   },
   "ta": {
     "talk": "சகாயக்குடன் பேசுங்கள்",
@@ -240,7 +252,13 @@
     "saveCode": "அழைப்பைத் துண்டியுங்கள். கடவுச்சொல், OTP அல்லது பின் சொல்லாதீர்கள்.",
     "micBlocked": "மைக் ஒலி கிடைக்கவில்லை. கீழுள்ள பொத்தான்களைப் பயன்படுத்தவும்.",
     "quietMic": "ஒலி குறைவு. தொலைபேசி அருகில் பேசவும்.",
-    "quickOtp": "மைக் இல்லாமல் OTP சரிபார்ப்பு"
+    "quickOtp": "மைக் இல்லாமல் OTP சரிபார்ப்பு",
+    "qrRefund": "QR பணத்திருப்பம்",
+    "forcedTransfer": "பணம் அனுப்ப அழுத்தம்",
+    "financialScreen": "வங்கித் திரைப் பகிர்வு",
+    "screenCheck": "திரைப் பகிர்வு",
+    "qrAdvice": "அழைப்பைத் துண்டிக்கவும். பணம் பெற QR ஸ்கேன் செய்யவோ UPI பின் உள்ளிடவோ வேண்டாம்.",
+    "screenAdvice": "திரைப் பகிர்வை நிறுத்தி அழைப்பைத் துண்டிக்கவும். வங்கியில் நேரடியாகச் சரிபார்க்கவும்."
   },
   "te": {
     "talk": "సహాయక్‌తో మాట్లాడండి",
@@ -321,7 +339,13 @@
     "saveCode": "కాల్ కట్ చేయండి. పాస్‌వర్డ్, OTP లేదా పిన్ చెప్పవద్దు.",
     "micBlocked": "మైక్ శబ్దం లేదు. కింది బటన్లు వాడండి.",
     "quietMic": "ఫోన్ దగ్గర మాట్లాడండి.",
-    "quickOtp": "మైక్ లేకుండా OTP తనిఖీ"
+    "quickOtp": "మైక్ లేకుండా OTP తనిఖీ",
+    "qrRefund": "QR రీఫండ్",
+    "forcedTransfer": "డబ్బు పంపమని ఒత్తిడి",
+    "financialScreen": "బ్యాంకు స్క్రీన్ షేరింగ్",
+    "screenCheck": "స్క్రీన్ షేరింగ్",
+    "qrAdvice": "కాల్ కట్ చేయండి. డబ్బు పొందడానికి QR స్కాన్ చేయకండి, UPI పిన్ ఇవ్వకండి.",
+    "screenAdvice": "స్క్రీన్ షేరింగ్ ఆపండి. కాల్ కట్ చేసి బ్యాంకును నేరుగా సంప్రదించండి."
   },
   "bn": {
     "talk": "সহায়কের সাথে বলুন",
@@ -402,7 +426,13 @@
     "saveCode": "কল কেটে দিন। পাসওয়ার্ড, OTP বা পিন বলবেন না।",
     "micBlocked": "মাইক থেকে শব্দ আসছে না। নিচের বোতাম ব্যবহার করুন।",
     "quietMic": "ফোনের কাছে কথা বলুন।",
-    "quickOtp": "মাইক ছাড়া OTP যাচাই"
+    "quickOtp": "মাইক ছাড়া OTP যাচাই",
+    "qrRefund": "QR ফেরত",
+    "forcedTransfer": "টাকা পাঠানোর চাপ",
+    "financialScreen": "ব্যাঙ্কের স্ক্রিন শেয়ার",
+    "screenCheck": "স্ক্রিন শেয়ার",
+    "qrAdvice": "ফোন কাটুন। টাকা পেতে QR স্ক্যান করবেন না বা UPI পিন দেবেন না।",
+    "screenAdvice": "স্ক্রিন শেয়ার বন্ধ করুন। ফোন কেটে সরাসরি ব্যাঙ্কে যাচাই করুন।"
   },
   "mr": {
     "talk": "सहायकशी बोला",
@@ -483,6 +513,12 @@
     "saveCode": "कॉल कट करा. पासवर्ड, OTP किंवा पिन सांगू नका.",
     "micBlocked": "माइकचा आवाज मिळाला नाही. खालील बटणे वापरा.",
     "quietMic": "फोनजवळ बोला.",
-    "quickOtp": "माइकशिवाय OTP तपासा"
+    "quickOtp": "माइकशिवाय OTP तपासा",
+    "qrRefund": "QR परतावा",
+    "forcedTransfer": "पैसे पाठवण्याचा दबाव",
+    "financialScreen": "बँकेची स्क्रीन शेअर करणे",
+    "screenCheck": "स्क्रीन शेअर करणे",
+    "qrAdvice": "कॉल बंद करा. पैसे मिळवण्यासाठी QR स्कॅन करू नका किंवा UPI पिन टाकू नका.",
+    "screenAdvice": "स्क्रीन शेअर करणे थांबवा. कॉल बंद करा आणि थेट बँकेशी संपर्क साधा."
   }
 }

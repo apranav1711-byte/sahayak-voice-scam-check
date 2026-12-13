@@ -92,6 +92,9 @@ class Design(val ctx: Context) {
     fun alertText(result: Result): String {
         val codes = result.signals.map { it.code }
         val advice = when {
+            "qrRefund" in codes -> "qrAdvice"
+            "financialScreen" in codes -> "screenAdvice"
+            "forcedTransfer" in codes -> "pay"
             "sensitive" in codes -> "saveCode"
             "remote" in codes || "link" in codes -> "open"
             "demand" in codes || "money" in codes || "prize" in codes || "loan" in codes -> "pay"

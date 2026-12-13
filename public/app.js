@@ -153,7 +153,8 @@
   function advice(r) {
     const codes = r.signals.map(s => s.code);
     const has = (...keys) => keys.some(k => codes.includes(k));
-    const key = has('sensitive') ? 'saveCode' : has('remote','link') ? 'open'
+    const key = has('qrRefund') ? 'qrAdvice' : has('financialScreen') ? 'screenAdvice'
+      : has('forcedTransfer') ? 'pay' : has('sensitive') ? 'saveCode' : has('remote','link') ? 'open'
       : has('demand','money','prize','loan') ? 'pay'
       : has('reported','threat','digitalArrest') ? 'fear' : 'neutral';
     return t('danger') + '. ' + t(key);
@@ -213,7 +214,7 @@
     if (!text) return;
     stopVoice();
     const version = ++generation;
-    add(esc(label || text), 'me');
+    add(esc(A.redactDigits(label || text)), 'me');
     add(nowLabel(), 'metime');
     const r = await analyze(text);
     if (version !== generation) return;

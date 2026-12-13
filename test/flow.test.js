@@ -37,3 +37,23 @@ test('Flow snapshots recognize example verification requests across scripts', ()
   ])
     assert.equal(assess('Them: ' + line).result.verdict, 'scam', line);
 });
+
+test('context combines related instructions from the same speaker, never across participants', () => {
+  const offer = 'Caller: I have a refund for you.';
+  const instruction = 'Scan this QR code.';
+  assert.equal(assess(offer + '\nCaller: ' + instruction).result.verdict, 'scam');
+  for (const other of ['You', 'Another speaker']) {
+    assert.notEqual(assess(offer + '\n' + other + ': ' + instruction).result.verdict, 'scam');
+  }
+});
+
+test('next steps match the request and transcript previews mask grouped digits', () => {
+  const { analyze, nextStep, redactDigits } = require('../public/analyzer');
+  assert.match(nextStep(analyze('Share your screen to check your bank')), /Stop screen sharing/);
+  assert.match(nextStep(analyze('Scan my QR code for a refund')), /Do not scan/);
+  assert.match(nextStep(analyze('Transfer your savings to a safe account')), /Do not move/);
+  for (const sequence of ['123456', '1 2 3 4 5 6', '१२३-४५६', '১২.৩৪.৫৬']) {
+    assert.equal(redactDigits('Code ' + sequence), 'Code •••');
+  }
+  assert.equal(redactDigits('Meet at 10 today'), 'Meet at 10 today');
+});

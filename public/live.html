@@ -234,6 +234,22 @@
     #tip strong {
       font-size: 20px;
     }
+    #recovery {
+      background: #fff;
+      color: #103a34;
+      padding: 14px;
+      border-radius: 14px;
+      margin-top: 12px;
+    }
+    #recovery[hidden], #helpNow[hidden] { display: none; }
+    #recovery a, #helpNow {
+      display: inline-block;
+      padding: 10px;
+      margin-top: 8px;
+      border: 1px solid currentColor;
+      border-radius: 12px;
+      font-size: 15px;
+    }
     #speechLanguage {
       padding: 6px;
       background: #ffffff12;
@@ -327,6 +343,14 @@
         <p id="tip">Watch for requests to share codes, send money or install apps.</p>
         <div id="choices" role="group" aria-label="Clarify this request"></div>
         <button hidden id="again">Play warning again</button>
+        <button hidden id="helpNow" aria-controls="recovery">Already shared something?</button>
+        <div hidden id="recovery" tabindex="-1">
+          <strong>End the call and stop any screen sharing.</strong>
+          <p>Contact your bank through its official app or the number printed on your card. Ask it to secure the account.</p>
+          <p>For suspected financial fraud in India, report promptly. Keep the transaction reference and time.</p>
+          <a href="tel:1930">Call 1930</a>
+          <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">Report online ↗</a>
+        </div>
       </aside>
     </article>
     <details>
@@ -412,13 +436,22 @@
         choices.append(button);
       }
     }
-    function showRisk(reason) {
+    $('helpNow').onclick = () => {
+      if (media) stop();
+      silence();
+      $('helpNow').hidden = true;
+      $('recovery').hidden = false;
+      $('recovery').focus();
+      $('recovery').scrollIntoView({ block: 'nearest' });
+    };
+    function showRisk(reason, action = 'End the call. Never share a bank OTP or PIN. Verify through the official app.') {
+      $('helpNow').hidden = false;
       $('choices').replaceChildren();
       $('alert').className = 'risk';
       put('title', 'Likely scam');
       put('why', reason);
       $('again').hidden = false;
-      put('tip', 'End the call. Never share a bank OTP or PIN. Verify through the official app.');
+      put('tip', action);
       const line = document.createElement('strong');
       line.textContent = 'अभी कॉल काट दीजिए।';
       $('tip').prepend(line, document.createElement('br'));
@@ -427,6 +460,8 @@
       announced = true;
     }
     function check(text) {
+      $('recovery').hidden = true;
+      $('helpNow').hidden = true;
       $('choices').replaceChildren();
       const { result: r } = assessFlow(text);
       put('source', meeting ? 'Meet audio' : 'Flow dictation');
@@ -446,14 +481,16 @@
       const reason = r.signals
         .map((x) => (x.code === 'sensitive' && !high ? 'Sensitive code mentioned' : x.label))
         .join(' · ');
-      if (high) return showRisk(reason);
+      if (high) return showRisk(reason, SahayakAnalyzer.nextStep(r));
       if (announced) silence();
       announced = false;
       $('again').hidden = true;
       $('alert').className = unsure ? 'warn' : '';
       put('title', unsure ? 'Check the context' : 'No matching warning');
       put('why', reason);
-      if (questions[r.context]) {
+      if (r.signals.some(s => s.code === 'screenCheck')) {
+        put('tip', 'Check who can see your screen. Stop sharing before opening any bank, payment or private app.');
+      } else if (questions[r.context]) {
         askPurpose(r.context);
       } else {
         put('tip', unsure ? 'Verify the request independently before you act.'
@@ -588,7 +625,7 @@
             if (id !== revision) return;
             if (text && !history.endsWith(text)) {
               history = (history + ' ' + text).trim().slice(-900);
-              put('quote', history.replace(/\p{Nd}{3,}/gu, '•••'));
+              put('quote', SahayakAnalyzer.redactDigits(history));
               $('quote').scrollTop = $('quote').scrollHeight;
               if (!announced) check(history);
             }

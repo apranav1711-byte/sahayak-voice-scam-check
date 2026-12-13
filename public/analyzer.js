@@ -2,6 +2,10 @@
 // Optional LLM second opinion lives in server.js and can only make the verdict MORE cautious.
 
 const CATEGORIES = {
+  screenCheck: { weight: 2, label: 'Screen sharing requested', terms: [] },
+  qrRefund: { weight: 5, label: 'QR scan to receive money', terms: [] },
+  forcedTransfer: { weight: 5, label: 'Transfer under pressure or to a supposed safe account', terms: [] },
+  financialScreen: { weight: 5, label: 'Screen sharing during a financial request', terms: [] },
   sensitive: { weight: 5, label: 'Asks for OTP / PIN / password', terms: [
     'o t p', 'o.t.p', 'ओ टी पी', 'otp', 'ओटीपी', 'ओटिपी', 'ஓடிபி', 'ఓటీపీ', 'ওটিপি', 'cvv', 'pin$', 'password', 'पासवर्ड', 'पिन',
     'card number', 'कार्ड नंबर', 'कार्ड का नंबर', 'upi pin', 'verification code', 'code batao', 'कोड बताओ'] },
@@ -69,6 +73,24 @@ function has(text, term) {
 // Speech engines sometimes emit zero-width characters (U+200B..U+200D).
 const ZERO_WIDTH = new RegExp('[' + String.fromCharCode(0x200b) + '-' + String.fromCharCode(0x200d) + ']', 'g');
 
+// Strip only the negated instruction so a later demand remains visible.
+const protectiveAction = /\b(?:never|do not|don't|dont) (?:scan (?:the |a |this )?q[ .-]?r(?: code)?|(?:install|download|open) (?:the )?(?:any ?desk|teamviewer|this app|this application)|share (?:your |the )?screen|(?:send|transfer) (?:any )?money)\b|(?:screen share|qr(?: code)? scan|paise transfer) (?:mat karo|na kare)|(?:स्क्रीन शेयर|क्यूआर कोड स्कैन|पैसे ट्रांसफर) (?:मत करो|न करें)/g;
+const qrAction = /\b(?:scan (?:this |the |my |a |your )?q[ .-]?r|q[ .-]?r(?: code)? (?:ko )?scan (?:kar|ki))|(?:क्यूआर|क्यू आर|qr)(?: कोड)?(?: को)? स्कैन (?:कर|की)/;
+const incoming = /\b(?:refund|cashback|cash back|receive (?:your |the |a )?(?:money|payment|funds)|get (?:paid|your money)|paise (?:lene|pane|milenge)|paisa (?:lene|mil))\b|रिफंड|कैशबैक|पैसे (?:लेने|पाने|मिल)/;
+const transferAction = /\b(?:move|transfer|send|deposit|shift|wire) (?:all |your |the |some |my |this ){0,3}(?:money|savings|funds|balance|cash|amount|rupees|rs\b)|\b(?:paise|paisa|pese) (?:bhej|transfer|daal)|पैसे (?:भेज|ट्रांसफर|डाल)/;
+const isolation = /\b(?:(?:do not|don't|dont) (?:hang up|tell (?:anyone|your family)|disconnect|call (?:your bank|anyone))|stay on (?:the )?(?:line|call)|keep (?:this|it) (?:a )?secret|kisi ko mat bata|(?:call|phone) mat (?:kaat|kat))|किसी को मत बता|कॉल मत काट|फोन मत काट/;
+const holdingAccount = /\b(?:safe|secure|temporary|verification|protective|rbi) (?:bank )?account\b|सुरक्षित खाते/;
+const screenAction = /\b(?:share (?:your |the )?screen|start screen sharing|screen share (?:kar|ki))|स्क्रीन शेयर (?:कर|की)/;
+const finance = /\b(?:bank|banking|upi|refund|account|payment|kyc|wallet|card|transaction)\b|बैंक|यूपीआई|खाता|भुगतान|रिफंड/;
+
+function contextualSignals(text) {
+  const matches = new Set();
+  if (qrAction.test(text) && incoming.test(text)) matches.add('qrRefund');
+  if (transferAction.test(text) && (isolation.test(text) || holdingAccount.test(text))) matches.add('forcedTransfer');
+  if (screenAction.test(text) && finance.test(text)) matches.add('financialScreen');
+  return matches;
+}
+
 const otpLetters = /\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी/g;
 const sbiLetters = /\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई/g;
 // Match a request to disclose digits. Mere entry instructions and order references are excluded.
@@ -84,7 +106,9 @@ function normalize(text) {
  * @returns {{verdict:'listening'|'safe'|'unsure'|'scam', score:number, signals:{code:string,label:string}[], genuineWarning:boolean}}
  */
 function analyze(rawText, minWords = 3) {
-  const text = normalize(rawText);
+  const original = normalize(rawText);
+  const text = original.replace(protectiveAction, ' advice ');
+  const matched = contextualSignals(text);
   const words = text.split(' ').filter(Boolean);
   if (words.length === 0) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
 
@@ -97,7 +121,8 @@ function analyze(rawText, minWords = 3) {
   const signals = [];
 
   for (const [code, cat] of Object.entries(CATEGORIES)) {
-    if (!(code === "sensitive" && indirect) && !cat.terms.some((term) => has(text, term))) continue;
+    if (code === 'remote' && matched.has('financialScreen')) continue;
+    if (!matched.has(code) && !(code === 'sensitive' && indirect) && !cat.terms.some((term) => has(text, term))) continue;
     // "Do not share your OTP" is advice, not a demand: ignore the OTP signal in that case.
     if (code === 'sensitive' && safeAdvice && !indirect) { genuineWarning = true; continue; }
     score += cat.weight;
@@ -105,8 +130,8 @@ function analyze(rawText, minWords = 3) {
   }
 
   let context = '';
-  if (signals.some(s => s.code === 'sensitive') && !signals.some(s =>
-    ['remote','prize','digitalArrest','demand','reported','threat','kyc','money','link','loan','urgency'].includes(s.code))) {
+  if (signals.some(s => s.code === 'sensitive') &&
+      signals.every(s => s.code === 'sensitive' || s.code === 'impersonation')) {
     const hits = terms => terms.some(term => has(text, term));
     if (!hits(bank)) {
       context = hits(delivery) ? 'parcelCheck' : hits(ride) ? 'rideCheck' :
@@ -114,10 +139,30 @@ function analyze(rawText, minWords = 3) {
       if (context) score = 2;
     }
   }
-  const verdict = score >= 5 ? 'scam' : score >= 2 ? 'unsure' : words.length < minWords && !genuineWarning ? 'listening' : 'safe';
+  if (!score && screenAction.test(text)) {
+    score = 2;
+    signals.push({ code: 'screenCheck', label: 'Screen sharing requested' });
+  }
+  const verdict = score >= 5 ? 'scam' : score >= 2 ? 'unsure' : words.length < minWords && original === text && !genuineWarning ? 'listening' : 'safe';
   return { verdict, score, signals, genuineWarning, context };
 }
 
-const api = { analyze, normalize, CATEGORIES };
+// Shared by the landing example and the live checker. The app translates these actions.
+function nextStep(result) {
+  const includes = (...codes) => result.signals.some(signal => codes.includes(signal.code));
+  if (includes('qrRefund')) return 'Do not scan or enter a UPI PIN to receive money. Check your balance in your own banking app.';
+  if (includes('financialScreen', 'remote')) return 'Stop screen sharing. Do not give remote access. End the call and verify independently.';
+  if (includes('forcedTransfer')) return 'Do not move your savings. End the call and contact your bank using its official app.';
+  if (includes('sensitive')) return 'End the call. Keep passwords, bank codes and PINs private.';
+  if (includes('money', 'demand', 'loan', 'prize')) return 'Do not send money. End the call and check with a trusted person.';
+  return 'End the call and contact the organisation through its official app.';
+}
+
+// Hide numeric sequences even when speech recognition inserts separators.
+function redactDigits(text) {
+  return text.replace(/\p{Nd}(?:[ .\-–]*\p{Nd}){2,}/gu, '•••');
+}
+
+const api = { analyze, normalize, CATEGORIES, nextStep, redactDigits };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else window.SahayakAnalyzer = api;
