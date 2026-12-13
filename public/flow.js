@@ -58,10 +58,7 @@
     let best = null;
     for (const group of groups) {
       for (let i = 0; i < group.text.length; i += 420) {
-        const phrase = analyzer
-          .normalize(group.text.slice(i, i + 500))
-          .replace(/\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी/gi, 'otp')
-          .replace(/\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई/gi, 'SBI bank');
+        const phrase = analyzer.normalize(group.text.slice(i, i + 500));
         const r = analyzer.analyze(phrase);
         if (
           r.verdict !== 'scam' &&

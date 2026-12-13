@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         val hero = box().apply {
             gravity = Gravity.CENTER
             pad(0,14)
-            put(VoiceButton(ctx,ui),FULL,dp((resources.configuration.screenHeightDp-470).coerceIn(172,246)))
+            put(VoiceButton(ctx,ui),FULL,dp((resources.configuration.screenHeightDp-535).coerceIn(172,246)))
             put(label(tr("talk"),28,ink,true,true),gap=6)
             put(label(tr("hint"),16,muted,center=true).apply { pad(10,0) },gap=4)
             action(tr("talk")) { startPanel(false) }
@@ -137,9 +137,34 @@ class MainActivity : Activity() {
                 action(tr(key),run)
             })
         }
+        body.put(button(tr("quickOtp"), tint, ink, R.drawable.ic_logo) { codeQuestion("purpose") })
         option("check",R.drawable.ic_chat,primary,tint) { show("check") }
         body.put(View(ctx).apply { setBackgroundColor(line) },FULL,dp(1))
         option("report",R.drawable.ic_phone,red,shade("FFEAE6","402441")) { dial() }
+    }
+
+    // A manual check must work even when Android denies all call permissions.
+    private fun codeQuestion(question: String) {
+        val choices = if (question == "purpose") listOf("bank", "login", "delivery", "ride", "unknown")
+                      else listOf("yes", "no", "unknown")
+        val labels = choices.map {
+            when (it) {
+                "yes" -> ui.pack.yes
+                "no" -> ui.pack.no
+                else -> ui.tr(it)
+            }
+        }
+        AlertDialog.Builder(this).setTitle(ui.tr(question))
+            .setItems(labels.toTypedArray()) { _, index ->
+                when (val choice = choices[index]) {
+                    "delivery" -> codeQuestion("parcelCheck")
+                    "ride" -> codeQuestion("rideCheck")
+                    else -> AlertDialog.Builder(this)
+                        .setTitle(ui.tr(if (choice == "yes") question else "otp"))
+                        .setMessage(ui.tr("verify"))
+                        .setPositiveButton(android.R.string.ok, null).show()
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun languagePicker() {
@@ -344,7 +369,7 @@ class MainActivity : Activity() {
                     else -> ui.pack.unsure
                 }
                 val redacted=text.replace(Regex("[0-9]{3,}"),"•••")
-                output.text="$msg\n$redacted"
+                output.text = listOf(msg, redacted).joinToString("\n")
             }
         }
     }

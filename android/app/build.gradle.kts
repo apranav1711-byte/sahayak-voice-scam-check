@@ -11,8 +11,8 @@ android {
         applicationId = "com.sahayak.scamguard"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "2.0.2"
+        versionCode = 6
+        versionName = "2.0.3"
     }
 
     sourceSets["main"].assets.srcDir("../../public/locales")

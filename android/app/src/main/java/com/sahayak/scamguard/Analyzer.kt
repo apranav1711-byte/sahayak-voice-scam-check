@@ -49,8 +49,8 @@ object Analyzer {
             "link$", "लिंक", "லிங்க்", "లింక్", "লিঙ্ক", "click the link", "click this link", "link par click", "bit.ly", "tinyurl", "http", ".apk",
             "लिंक पर क्लिक", "लिंक खोल")),
         "impersonation" to Cat(2, "Pretends to be bank / officer", listOf(
-            "bank officer", "bank manager", "reserve bank", "rbi$", "cbi$", "trai$", "customs", "courier", "parcel",
-            "income tax", "bank se bol", "बैंक से बोल", "बैंक मैनेजर", "आरबीआई", "कस्टम", "कूरियर", "पार्सल", "आयकर")),
+            "bank officer", "bank manager", "reserve bank", "rbi$", "cbi$", "trai$", "customs",
+            "income tax", "bank se bol", "बैंक से बोल", "बैंक मैनेजर", "आरबीआई", "कस्टम", "आयकर")),
         "urgency" to Cat(2, "Creates urgency", listOf(
             "urgent", "immediately", "right now", "turant", "abhi$", "jaldi", "24 hours", "24 ghante", "तुरंत",
             "अभी", "जल्दी", "24 घंटे", "உடனடி", "உடனே", "వెంటనే", "এখনই", "लगेच")),
@@ -59,23 +59,30 @@ object Analyzer {
     // "Do not share your OTP" is a warning, not a request.
     private val safeAdvice = listOf(
         "do not share", "don't share", "dont share", "never share", "never ask", "do not disclose",
-        "mat batayen", "mat bataye", "na batayen", "share na kare", "share na karen", "kisi ko na",
+        "mat batao", "mat batana", "mat bhejo", "मत बताओ", "मत भेजो", "mat batayen", "mat bataye", "na batayen", "share na kare", "share na karen", "kisi ko na",
         "साझा न करें", "न बताएं", "न बताये", "शेयर न करें", "किसी को न", "कोई नहीं मांगता", "कभी न बताएं",
         "பகிர வேண்டாம்", "பகிராதீர்கள்", "పంచుకోవద్దు", "చెప్పవద్దు", "শেয়ার করবেন না", "শেয়ার করবেন না", "सांगू नका", "शेअर करू नका",
     )
 
-    private val requests = listOf("tell", "send", "share", "give", "read out", "forward", "provide", "disclose", "batao", "bhejo", "maang", "mang", "बताओ", "बताएं", "भेजो", "मांग", "माँग", "सांगा", "पाठवा", "சொல்லுங்கள்", "அனுப்ப", "చెప్పండి", "పంపు", "বলুন", "পাঠান")
+    private val requests = listOf("tell", "send", "share", "give", "read out", "forward", "provide", "disclose", "batao", "bhejo", "bhejiye", "bhejie", "bataiye", "बताइए", "भेजिए", "maang", "mang", "बताओ", "बताएं", "भेजो", "मांग", "माँग", "सांगा", "पाठवा", "சொல்லுங்கள்", "அனுப்ப", "చెప్పండి", "పంపు", "বলুন", "পাঠান")
 
     private val bank = listOf("bank", "payment", "account", "login", "upi", "card", "password", "cvv", "kyc", "withdraw", "transfer", "refund", "बैंक", "खाता", "लॉगिन", "पैसे भेज", "வங்கி", "బ్యాంక్", "ব্যাংক", "बँक", "लॉगिन", "பணம் செலுத்த", "లాగిన్", "লগইন")
     private val delivery = listOf("delivery", "parcel", "amazon", "flipkart", "courier", "डिलीवरी", "पार्सल", "டெலிவரி", "பார்சல்", "డెలివరీ", "পার্সেল", "ডেলিভারি", "डिलिव्हरी")
     private val ride = listOf("uber", "ola$", "ride", "cab$", "taxi", "कैब", "राइड", "टैक्सी", "டாக்ஸி", "క్యాబ్", "ক্যাব", "टॅक्सी")
+    private val otpLetters = Regex("""\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी""")
+    private val sbiLetters = Regex("""\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई""")
+    // Cross-platform cases live in src/test/resources/phrases.tsv.
+    private val digitRequest = Regex("""\b(?:read (?:out |back )?|tell |give |send |share |repeat |say )(?:me |us |to me )?(?:the |your |those |that )?(?:(?:four|six|4|6)[ -](?:(?:digits?|numbers?)\b(?! (?:order|tracking|ticket|reference|invoice|booking|postal|zip)\b))|(?:digits|numbers|code) (?:we sent|i sent|on your screen|in (?:your |the )?(?:sms|text|message)))|(?:छह|छः|चार|[46]) (?:अंक|डिजिट)(?:ों)?(?: का कोड)? (?:बताइए|बताओ|भेजिए)|\b(?:chhe|chaar|char|six|four|[46]) digits?(?: ka code)? (?:batao|bataiye|bhejo|bhejiye)\b""")
+    private val negatedRequest = Regex("""\b(?:never|don't|do not|won't|will not|shouldn't) (?:read|give|send|share|tell|say|repeat)\b""")
+
     private val zeroWidth = Regex("[" + 0x200b.toChar() + "-" + 0x200d.toChar() + "]")
     private val spaces = Regex("\\s+")
     private val regexCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
 
     private fun normalize(text: String) =
         java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
-            .lowercase().replace("’", "'").replace(zeroWidth, "").replace(spaces, " ").trim()
+            .lowercase().replace("’", "'").replace(zeroWidth, "")
+            .replace(otpLetters, "otp").replace(sbiLetters, "bank").replace(spaces, " ").trim()
 
     private fun has(text: String, term: String): Boolean {
         val mustEnd = term.endsWith("$")
@@ -93,14 +100,15 @@ object Analyzer {
         val words = text.split(" ").filter { it.isNotEmpty() }
         if (words.isEmpty()) return Result(Verdict.LISTENING, 0, emptyList(), false)
 
-        val remainder = safeAdvice.fold(text) { value, phrase -> value.replace(phrase, " ") }
+        val remainder = safeAdvice.fold(text.replace(negatedRequest, " ")) { value, phrase -> value.replace(phrase, " ") }
         val safeWarn = remainder != text && requests.none { has(remainder, it) }
+        val indirect = digitRequest.containsMatchIn(remainder)
         var score = 0
         var genuine = false
         val signals = ArrayList<Signal>()
         for ((code, cat) in cats) {
-            if (cat.terms.none { has(text, it) }) continue
-            if (code == "sensitive" && safeWarn) { genuine = true; continue }
+            if (!(code == "sensitive" && indirect) && cat.terms.none { has(text, it) }) continue
+            if (code == "sensitive" && safeWarn && !indirect) { genuine = true; continue }
             score += cat.weight
             signals += Signal(code, cat.label)
         }
@@ -111,7 +119,7 @@ object Analyzer {
                 hits(bank) -> ""
                 hits(delivery) -> "parcelCheck"
                 hits(ride) -> "rideCheck"
-                !hits(requests) && signals.size == 1 -> "purpose"
+                !indirect && !hits(requests) && signals.size == 1 -> "purpose"
                 else -> ""
             }
             if (context.isNotEmpty()) score = 2

@@ -34,8 +34,8 @@ const CATEGORIES = {
     'link$', 'लिंक', 'லிங்க்', 'లింక్', 'লিঙ্ক', 'click the link', 'click this link', 'link par click', 'bit.ly', 'tinyurl', 'http', '.apk',
     'लिंक पर क्लिक', 'लिंक खोल'] },
   impersonation: { weight: 2, label: 'Pretends to be bank / officer', terms: [
-    'bank officer', 'bank manager', 'reserve bank', 'rbi$', 'cbi$', 'trai$', 'customs', 'courier', 'parcel',
-    'income tax', 'bank se bol', 'बैंक से बोल', 'बैंक मैनेजर', 'आरबीआई', 'कस्टम', 'कूरियर', 'पार्सल', 'आयकर'] },
+    'bank officer', 'bank manager', 'reserve bank', 'rbi$', 'cbi$', 'trai$', 'customs',
+    'income tax', 'bank se bol', 'बैंक से बोल', 'बैंक मैनेजर', 'आरबीआई', 'कस्टम', 'आयकर'] },
   urgency: { weight: 2, label: 'Creates urgency', terms: [
     'urgent', 'immediately', 'right now', 'turant', 'abhi$', 'jaldi', '24 hours', '24 ghante', 'तुरंत', 'अभी',
     'जल्दी', '24 घंटे', 'உடனடி', 'உடனே', 'వెంటనే', 'এখনই', 'लगेच'] },
@@ -44,12 +44,12 @@ const CATEGORIES = {
 // Phrases that show the text is a genuine "never share your OTP" warning, not a request for one.
 const SAFE_ADVICE = [
   'do not share', "don't share", 'dont share', 'never share', 'never ask', 'do not disclose',
-  'mat batayen', 'mat bataye', 'na batayen', 'share na kare', 'share na karen', 'kisi ko na',
+  'mat batao', 'mat batana', 'mat bhejo', 'मत बताओ', 'मत भेजो', 'mat batayen', 'mat bataye', 'na batayen', 'share na kare', 'share na karen', 'kisi ko na',
   'साझा न करें', 'न बताएं', 'न बताये', 'शेयर न करें', 'किसी को न', 'कोई नहीं मांगता', 'कभी न बताएं',
         'பகிர வேண்டாம்', 'பகிராதீர்கள்', 'పంచుకోవద్దు', 'చెప్పవద్దు', 'শেয়ার করবেন না', 'শেয়ার করবেন না', 'सांगू नका', 'शेअर करू नका',
 ];
 
-const REQUESTS = ["tell", "send", "share", "give", "read out", "forward", "provide", "disclose", "batao", "bhejo", "maang", "mang", "बताओ", "बताएं", "भेजो", "मांग", "माँग", "सांगा", "पाठवा", "சொல்லுங்கள்", "அனுப்ப", "చెప్పండి", "పంపు", "বলুন", "পাঠান"];
+const REQUESTS = ["tell", "send", "share", "give", "read out", "forward", "provide", "disclose", "batao", "bhejo", "bhejiye", "bhejie", "bataiye", "बताइए", "भेजिए", "maang", "mang", "बताओ", "बताएं", "भेजो", "मांग", "माँग", "सांगा", "पाठवा", "சொல்லுங்கள்", "அனுப்ப", "చెప్పండి", "పంపు", "বলুন", "পাঠান"];
 
 const bank = ["bank", "payment", "account", "login", "upi", "card", "password", "cvv", "kyc", "withdraw", "transfer", "refund", "बैंक", "खाता", "लॉगिन", "पैसे भेज", "வங்கி", "బ్యాంక్", "ব্যাংক", "बँक", "लॉगिन", "பணம் செலுத்த", "లాగిన్", "লগইন"];
 const delivery = ["delivery", "parcel", "amazon", "flipkart", "courier", "डिलीवरी", "पार्सल", "டெலிவரி", "பார்சல்", "డెలివరీ", "পার্সেল", "ডেলিভারি", "डिलिव्हरी"];
@@ -69,8 +69,15 @@ function has(text, term) {
 // Speech engines sometimes emit zero-width characters (U+200B..U+200D).
 const ZERO_WIDTH = new RegExp('[' + String.fromCharCode(0x200b) + '-' + String.fromCharCode(0x200d) + ']', 'g');
 
+const otpLetters = /\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी/g;
+const sbiLetters = /\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई/g;
+// Match a request to disclose digits. Mere entry instructions and order references are excluded.
+const digitRequest = /\b(?:read (?:out |back )?|tell |give |send |share |repeat |say )(?:me |us |to me )?(?:the |your |those |that )?(?:(?:four|six|4|6)[ -](?:(?:digits?|numbers?)\b(?! (?:order|tracking|ticket|reference|invoice|booking|postal|zip)\b))|(?:digits|numbers|code) (?:we sent|i sent|on your screen|in (?:your |the )?(?:sms|text|message)))|(?:छह|छः|चार|[46]) (?:अंक|डिजिट)(?:ों)?(?: का कोड)? (?:बताइए|बताओ|भेजिए)|\b(?:chhe|chaar|char|six|four|[46]) digits?(?: ka code)? (?:batao|bataiye|bhejo|bhejiye)\b/;
+const negatedRequest = /\b(?:never|don't|do not|won't|will not|shouldn't) (?:read|give|send|share|tell|say|repeat)\b/g;
+
 function normalize(text) {
-  return String(text || '').normalize('NFC').toLowerCase().replace(/’/g, "'").replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
+  return String(text || '').normalize('NFC').toLowerCase().replace(/’/g, "'").replace(ZERO_WIDTH, '')
+    .replace(otpLetters, "otp").replace(sbiLetters, "bank").replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -82,16 +89,17 @@ function analyze(rawText, minWords = 3) {
   if (words.length === 0) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
 
   // Advice cannot cancel a separate request for a secret in the same message.
-  const remainder = SAFE_ADVICE.reduce((s, p) => s.split(p).join(' '), text);
+  const remainder = SAFE_ADVICE.reduce((s, p) => s.split(p).join(' '), text.replace(negatedRequest, ' '));
   const safeAdvice = remainder !== text && !REQUESTS.some((term) => has(remainder, term));
+  const indirect = digitRequest.test(remainder);
   let score = 0;
   let genuineWarning = false;
   const signals = [];
 
   for (const [code, cat] of Object.entries(CATEGORIES)) {
-    if (!cat.terms.some((term) => has(text, term))) continue;
+    if (!(code === "sensitive" && indirect) && !cat.terms.some((term) => has(text, term))) continue;
     // "Do not share your OTP" is advice, not a demand: ignore the OTP signal in that case.
-    if (code === 'sensitive' && safeAdvice) { genuineWarning = true; continue; }
+    if (code === 'sensitive' && safeAdvice && !indirect) { genuineWarning = true; continue; }
     score += cat.weight;
     signals.push({ code, label: cat.label });
   }
@@ -102,7 +110,7 @@ function analyze(rawText, minWords = 3) {
     const hits = terms => terms.some(term => has(text, term));
     if (!hits(bank)) {
       context = hits(delivery) ? 'parcelCheck' : hits(ride) ? 'rideCheck' :
-        !hits(REQUESTS) && !signals.some(s => s.code === 'impersonation') ? 'purpose' : '';
+        !indirect && !hits(REQUESTS) && !signals.some(s => s.code === 'impersonation') ? 'purpose' : '';
       if (context) score = 2;
     }
   }

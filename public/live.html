@@ -370,7 +370,7 @@
         return;
       }
       const high = r.verdict === 'scam';
-      let unsure = r.verdict === 'unsure';
+      const unsure = r.verdict === 'unsure';
       $('alert').className = high ? 'risk' : unsure ? 'warn' : '';
       put('title', high ? 'Likely scam' : unsure ? 'Check the context' : 'No matching warning');
       put(
@@ -516,7 +516,10 @@
           busy = true;
           put('status', 'Checking speech…');
           try {
-            const res = await fetch(endpoint + '/auto', { method: 'POST', body: samples, signal });
+            const res = await fetch(endpoint + '/auto', {
+              method: 'POST', body: samples,
+              signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+            });
             if (!res.ok) throw Error();
             const { text } = await res.json();
             if (id !== revision) return;
