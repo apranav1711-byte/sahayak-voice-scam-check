@@ -1,6 +1,6 @@
 {
   "name": "sahayak",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Voice-first scam-call protection for India",
   "main": "server.js",
   "scripts": { "start": "node server.js", "test": "node --test" },

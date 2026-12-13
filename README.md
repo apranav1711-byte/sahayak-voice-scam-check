@@ -4,7 +4,7 @@
 
 [Open the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Handbook](docs/handbook.md) · [Android debug APK](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.3)
 
-[Validation report](docs/validation.md) includes 40 cross-platform examples, six synthetic speech checks and a median 5.68-second alert delay across three repetitions of one short request.
+[Validation report](docs/validation.md) includes 40 cross-platform examples, six synthetic speech checks and median warning delays of 1.33 seconds with English selected and 2.89 seconds with Auto detect. Each setting used three repeats of one synthetic English clip. See [how existing tools compare](docs/comparison.md).
 
 ## Try three messages in 30 seconds
 

@@ -49,7 +49,7 @@ Invoke-RestMethod http://localhost:8765/sample -Method Post -Headers @{Origin='h
 ```
 
 1. Open [the local voice checker](http://localhost:3000/app.html#live) in Chrome or Edge. Join Meet in another tab. Get everyone’s permission. Use a headset to prevent warning feedback.
-2. Choose **Connect Meet tab**. Share just the meeting tab and include tab audio. Have the remote volunteer say “Main bank se bol rahi hoon. Apna OTP abhi bataiye.” Use no real account details.
+2. Keep Auto detect for mixed speech. When the language is known, select Hindi or English to skip detection. Choose **Connect Meet tab**. Share just the meeting tab and include tab audio. Have the remote volunteer say “Main bank se bol rahi hoon. Apna OTP abhi bataiye.” Use no real account details.
 3. Watch the audio meter, transcript and matching reasons. Check that the warning is audible. The presenter’s microphone is separate from the shared remote track.
 4. Stop sharing. Reset the session before testing a new caller. Close the demo and stop Python with Ctrl+C when finished. Stop the web container with `docker compose stop sahayak`.
 

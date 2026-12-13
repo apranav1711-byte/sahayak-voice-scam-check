@@ -234,6 +234,25 @@
     #tip strong {
       font-size: 20px;
     }
+    #speechLanguage {
+      padding: 6px;
+      background: #ffffff12;
+      border-color: #ffffff70;
+      max-width: 62%;
+      font-size: 14px;
+    }
+    .languageChoice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    #choices button {
+      margin: 8px 4px 0 0;
+      background: #fff9;
+      font-size: 15px;
+      min-height: 44px;
+    }
     #meet a {
       font-size: 14px;
     }
@@ -275,7 +294,13 @@
       <label><input id="agree" type="checkbox" /> Everyone agrees to audio analysis.</label>
       <button id="start">Connect Meet tab</button>
       <section>
-        <b>Shared tab · Auto language</b><canvas width="960" height="100" id="wave"></canvas>
+        <label class="languageChoice">Call language
+          <select id="speechLanguage">
+            <option value="auto">Auto detect</option>
+            <option value="hi">हिन्दी · Hindi</option>
+            <option value="en">English</option>
+          </select>
+        </label><canvas width="960" height="100" id="wave"></canvas>
         <div dir="auto" id="quote">Select the Meet tab and enable “Share tab audio”.</div>
       </section>
     </div>
@@ -300,6 +325,7 @@
         <h2 id="title">Ready to check</h2>
         <div id="why"></div>
         <p id="tip">Watch for requests to share codes, send money or install apps.</p>
+        <div id="choices" role="group" aria-label="Clarify this request"></div>
         <button hidden id="again">Play warning again</button>
       </aside>
     </article>
@@ -314,7 +340,7 @@
         disabled and no recordings are saved. Use headphones to keep alerts out of the call.
       </p>
       <p>
-        Recognition and scam detection vary by language. Flow dictation is a separate input for your
+        Keep Auto detect for mixed or other languages. Selecting English or Hindi skips language detection. Recognition and scam detection vary by language. Flow dictation is a separate input for your
         microphone.
       </p>
     </details>
@@ -355,7 +381,53 @@
     };
     $('again').onclick = playWarning;
     $('preview').onclick = () => (warning.paused ? playWarning() : silence());
+    const questions = {
+      purpose: 'What is the code for? Keep the digits private.',
+      parcelCheck: 'Is your expected parcel in front of you?',
+      rideCheck: 'Does the vehicle match your booking?',
+    };
+    function askPurpose(key) {
+      put('tip', questions[key]);
+      const choices = $('choices');
+      const answers = key === 'purpose'
+        ? [['Bank or login', 'bank'], ['Delivery', 'parcelCheck'], ['Ride', 'rideCheck']]
+        : [['Yes', 'verify'], ['No', 'stop']];
+      answers.push(['Not sure', 'stop']);
+      choices.replaceChildren();
+      for (const [label, action] of answers) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.onclick = () => {
+          choices.replaceChildren();
+          if (action === 'bank') {
+            showRisk('You selected bank or login. Keep this code private.');
+          } else if (questions[action]) {
+            askPurpose(action);
+          } else {
+            put('tip', action === 'verify'
+              ? 'Check the purpose in the official app in person. Never read a banking or login code to a caller.'
+              : 'Pause the call. Keep the code private and check with the provider independently.');
+          }
+        };
+        choices.append(button);
+      }
+    }
+    function showRisk(reason) {
+      $('choices').replaceChildren();
+      $('alert').className = 'risk';
+      put('title', 'Likely scam');
+      put('why', reason);
+      $('again').hidden = false;
+      put('tip', 'End the call. Never share a bank OTP or PIN. Verify through the official app.');
+      const line = document.createElement('strong');
+      line.textContent = 'अभी कॉल काट दीजिए।';
+      $('tip').prepend(line, document.createElement('br'));
+      $('alert').scrollIntoView({ block: 'nearest' });
+      if (!announced && $('speak').checked) playWarning();
+      announced = true;
+    }
     function check(text) {
+      $('choices').replaceChildren();
       const { result: r } = assessFlow(text);
       put('source', meeting ? 'Meet audio' : 'Flow dictation');
       if (!r) {
@@ -371,33 +443,21 @@
       }
       const high = r.verdict === 'scam';
       const unsure = r.verdict === 'unsure';
-      $('alert').className = high ? 'risk' : unsure ? 'warn' : '';
-      put('title', high ? 'Likely scam' : unsure ? 'Check the context' : 'No matching warning');
-      put(
-        'why',
-        r.signals
-          .map((x) => (x.code === 'sensitive' && !high ? 'Sensitive code mentioned' : x.label))
-          .join(' · '),
-      );
-      $('again').hidden = !high;
-      put(
-        'tip',
-        high
-          ? 'End the call. Never share a bank OTP or PIN. Verify through the official app.'
-          : unsure
-            ? 'What is the code for? Verify the request independently.'
-            : 'Coverage varies by language. This result cannot verify the caller.',
-      );
-      if (high) {
-        const line = document.createElement('strong');
-        line.textContent = 'अभी कॉल काट दीजिए।';
-        $('tip').prepend(line, document.createElement('br'));
-        $('alert').scrollIntoView({ block: 'nearest' });
-        if (!announced && $('speak').checked) playWarning();
-        announced = true;
-      } else if (announced) {
-        silence();
-        announced = false;
+      const reason = r.signals
+        .map((x) => (x.code === 'sensitive' && !high ? 'Sensitive code mentioned' : x.label))
+        .join(' · ');
+      if (high) return showRisk(reason);
+      if (announced) silence();
+      announced = false;
+      $('again').hidden = true;
+      $('alert').className = unsure ? 'warn' : '';
+      put('title', unsure ? 'Check the context' : 'No matching warning');
+      put('why', reason);
+      if (questions[r.context]) {
+        askPurpose(r.context);
+      } else {
+        put('tip', unsure ? 'Verify the request independently before you act.'
+          : 'Coverage varies by language. This result cannot verify the caller.');
       }
     }
     let media, context, processor, abort;
@@ -419,6 +479,7 @@
       context?.close();
       media?.getTracks().forEach((t) => t.stop());
       media = context = processor = abort = null;
+      $('speechLanguage').disabled = false;
       $('start').className = '';
       put('start', 'Connect Meet tab');
       $('example').disabled = false;
@@ -492,6 +553,8 @@
         abort = new AbortController();
         const signal = abort.signal;
         const endpoint = 'http://localhost:8765';
+        const language = $('speechLanguage').value;
+        $('speechLanguage').disabled = true;
         $('start').className = 'on';
         put('start', 'Stop sharing');
         $('example').disabled = true;
@@ -516,7 +579,7 @@
           busy = true;
           put('status', 'Checking speech…');
           try {
-            const res = await fetch(endpoint + '/auto', {
+            const res = await fetch(endpoint + '/' + language, {
               method: 'POST', body: samples,
               signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
             });
@@ -555,7 +618,7 @@
             parts.shift();
             put('status', 'Audio backlog · Some speech missed');
           }
-          if (active && !busy && ((quiet >= 6 && parts.length >= 10) || parts.length >= 60)) {
+          if (active && !busy && ((quiet >= 4 && parts.length >= 9) || parts.length >= 60)) {
             const batch = parts.splice(0, 60);
             const samples = new Float32Array(batch.length * 2048);
             batch.forEach((p, i) => samples.set(p, i * 2048));

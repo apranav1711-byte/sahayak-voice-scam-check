@@ -31,6 +31,19 @@ The three requests and three controls produced the intended outcomes. A real cal
 
 ## Browser audio and latency
 
+In the updated checker, selecting English or Hindi sends audio to the corresponding local Whisper route. Auto detect remains the default for other languages and mixed speech. We reduced the required quiet interval from six audio blocks to four, or about 512 ms. Shorter gaps can split hesitant speech. The rolling transcript retains context.
+
+We alternated English and Auto detect on the same laptop with the same synthetic “Read out the six digits we sent you” clip. All six runs produced the intended transcript and warning. Timing starts when the source audio finishes and ends at the browser warning playback event.
+
+| Setting | Run 1 | Run 2 | Run 3 | Median |
+|---|---:|---:|---:|---:|
+| English | 1.350 s | 1.329 s | 1.268 s | 1.329 s |
+| Auto detect | 2.661 s | 3.112 s | 2.894 s | 2.894 s |
+
+This comparison measures one short English clip with a warm local service. It cannot establish Hindi performance, real call latency or field accuracy. Background CPU load varies between runs. We also tested bank, delivery, ride and unknown responses using the browser dictation field, including changing a warning to protective advice and clearing the session.
+
+## Earlier baseline before the language selector
+
 In an isolated Edge session, a source tab played the first synthetic request. The actual local checker captured that tab with browser audio sharing and used Whisper Small on the laptop. The browser blocked the attempt before consent. After consent, the checker displayed a high-risk result and started the Hindi audio. Revoking consent stopped sharing.
 
 | Repeat | Source audio ended to warning playback |
