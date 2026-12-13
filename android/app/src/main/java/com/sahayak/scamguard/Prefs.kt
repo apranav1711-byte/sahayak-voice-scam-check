@@ -2,9 +2,12 @@ package com.sahayak.scamguard
 
 import android.content.Context
 
-/** Everything stays on the phone. */
+
 object Prefs {
     private fun sp(c: Context) = c.getSharedPreferences("sahayak", Context.MODE_PRIVATE)
+
+    fun dark(c: Context) = sp(c).getBoolean("dark", false)
+    fun setDark(c: Context, value: Boolean) = sp(c).edit().putBoolean("dark", value).apply()
 
     fun lang(c: Context): Pack = Messages.byCode(sp(c).getString("lang", "hi") ?: "hi")
     fun setLang(c: Context, code: String) = sp(c).edit().putString("lang", code).apply()

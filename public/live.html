@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sahayak • Live call check</title
+  ><link rel="icon" href="/icon.svg" />
+  <script>
+    if (self === top) location.replace('app.html#live');
+    if (location.hash.includes('dark')) document.documentElement.className = 'dark';
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #103a34;
+      font:
+        16px/1.4 system-ui,
+        sans-serif;
+    }
+    main {
+      padding: 6px 18px 22px;
+    }
+    .dark body {
+      color: #faf9ff;
+    }
+    button,
+    select,
+    textarea,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #859e954d;
+      border-radius: 14px;
+      background: transparent;
+      padding: 11px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    select option {
+      color: #103a34;
+    }
+    a {
+      color: inherit;
+      font-weight: 600;
+    }
+    nav {
+      display: flex;
+      background: #89b49d29;
+      border-radius: 16px;
+      padding: 4px;
+      margin-bottom: 15px;
+    }
+    nav button {
+      border: none;
+      flex: 1;
+      font-size: 15px;
+    }
+    nav .on,
+    #start {
+      background: #006b54;
+      color: white;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 115px;
+      font-size: 20px;
+      display: block;
+      margin: 10px 0;
+    }
+    textarea:focus {
+      outline: 2px solid #28a981;
+    }
+    textarea::placeholder {
+      color: inherit;
+      opacity: 0.58;
+    }
+    small,
+    label,
+    footer,
+    summary {
+      font-size: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    article {
+      margin: 14px 0;
+    }
+    section {
+      background: #103a34;
+      color: white;
+      border-radius: 20px;
+      padding: 15px;
+    }
+    canvas {
+      width: 100%;
+      height: 48px;
+      display: block;
+    }
+    #quote {
+      max-height: 130px;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      font-size: 19px;
+    }
+    aside {
+      background: #def4e8;
+      color: #103a34;
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 12px;
+    }
+    aside.warn {
+      background: #ffe3a4;
+    }
+    aside.risk {
+      color: white;
+      background: #b71f35;
+    }
+    h2 {
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      margin: 5px 0;
+    }
+    p {
+      margin: 10px 0 0;
+    }
+    b {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+    }
+    #why {
+      font-weight: 600;
+    }
+    #status {
+      display: block;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    details {
+      border-top: 1px solid #91a69a55;
+      padding: 14px 0;
+    }
+    footer select,
+    footer span {
+      display: block;
+      margin: 8px 0;
+    }
+    #start.on {
+      background: #ae2433;
+    }
+    #meet > * {
+      margin: 5px 0;
+      display: block;
+    }
+    #meet[hidden] {
+      display: none;
+    }
+    #start {
+      width: 100%;
+    }
+    #number {
+      width: 60%;
+    }
+
+    footer {
+      border: 1px solid #859e9555;
+      padding: 8px 12px;
+      border-radius: 16px;
+      margin: 0 0 12px;
+    }
+    footer .line,
+    .sound {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    footer select,
+    footer button,
+    .sound button {
+      margin: 0;
+      padding: 6px 9px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+    footer span {
+      margin: 4px 0 0;
+      overflow-wrap: anywhere;
+    }
+    footer.flagged {
+      background: #ffe5dc;
+      color: #87172a;
+      border-color: #e99b85;
+    }
+    #lookup {
+      margin: 8px 0;
+    }
+    #number {
+      padding: 8px;
+    }
+    #again {
+      margin-top: 12px;
+      background: white;
+      color: #9b1730;
+      font-weight: 700;
+    }
+    .sound {
+      font-size: 13px;
+      color: inherit;
+      margin: 8px 0;
+    }
+    .sound input {
+      accent-color: #006b54;
+    }
+    #alert {
+      scroll-margin-block: 14px;
+    }
+    #title {
+      font-size: 28px;
+    }
+    #tip {
+      font-size: 16px;
+    }
+    #tip strong {
+      font-size: 20px;
+    }
+    #meet a {
+      font-size: 14px;
+    }
+    #words {
+      min-height: 90px;
+      height: 95px;
+    }
+    #status {
+      font-size: 13px;
+    }
+  </style>
+  <main>
+    <footer id="callerBox">
+      <div class="line">
+        <b>Caller ID</b
+        ><select id="mode" aria-label="Caller source">
+          <option>Unknown caller</option>
+          <option>Demo spam caller</option>
+          <option>Check a number</option>
+        </select>
+      </div>
+      <form id="lookup" hidden>
+        <input
+          id="number"
+          type="tel"
+          autocomplete="off"
+          maxlength="22"
+          aria-label="Number"
+          placeholder="+91…"
+          required
+        /><button>Look up</button>
+      </form>
+      <span id="record" role="status">Meet doesn’t provide a phone number.</span>
+      <button hidden id="another">New demo caller</button>
+    </footer>
+    <nav><button class="on" id="tab">Meet audio</button><button id="flow">Flow dictation</button></nav>
+    <div id="meet">
+      <a href="https://meet.google.com/new" target="_blank" rel="noopener">Start Google Meet ↗</a>
+      <label><input id="agree" type="checkbox" /> Everyone agrees to audio analysis.</label>
+      <button id="start">Connect Meet tab</button>
+      <section>
+        <b>Shared tab · Auto language</b><canvas width="960" height="100" id="wave"></canvas>
+        <div dir="auto" id="quote">Select the Meet tab and enable “Share tab audio”.</div>
+      </section>
+    </div>
+    <div id="manual" hidden>
+      <label for="words">Use your Wispr Flow shortcut here.</label>
+      <textarea
+        dir="auto"
+        id="words"
+        placeholder="Dictate with Wispr Flow…"
+        autocomplete="off"
+        spellcheck="false"
+      ></textarea>
+    </div>
+    <div class="sound">
+      <label><input id="speak" type="checkbox" checked /> Hindi voice alert</label
+      ><button id="preview">Test sound</button>
+    </div>
+    <small id="status" role="status">Waiting for Meet audio</small>
+    <article>
+      <aside id="alert" aria-live="polite">
+        <b id="source">Conversation risk</b>
+        <h2 id="title">Ready to check</h2>
+        <div id="why"></div>
+        <p id="tip">Watch for requests to share codes, send money or install apps.</p>
+        <button hidden id="again">Play warning again</button>
+      </aside>
+    </article>
+    <details>
+      <summary>Rehearsal</summary>
+      <p><button id="example">Try SBI script</button></p>
+    </details>
+    <details>
+      <summary>How audio is checked</summary>
+      <p>
+        Meet audio uses multilingual Whisper on this laptop. Audio is processed in short chunks. Video is
+        disabled and no recordings are saved. Use headphones to keep alerts out of the call.
+      </p>
+      <p>
+        Recognition and scam detection vary by language. Flow dictation is a separate input for your
+        microphone.
+      </p>
+    </details>
+  </main>
+  <script src="/analyzer.js"></script>
+  <script src="/flow.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      put = (id, s) => ($(id).textContent = s);
+    let timer,
+      meeting = true,
+      revision = 0;
+    const warning = new Audio('warning-hi.mp3');
+    warning.preload = 'auto';
+    let announced = false,
+      playback = 0;
+    function silence() {
+      playback++;
+      warning.pause();
+      warning.currentTime = 0;
+      put('preview', 'Test sound');
+    }
+    function playWarning() {
+      silence();
+      const token = playback;
+      warning
+        .play()
+        .then(() => {
+          if (token === playback) put('preview', 'Stop sound');
+        })
+        .catch(() => {
+          if (token === playback) put('status', 'Sound blocked. Tap Test sound to play the warning.');
+        });
+    }
+    warning.onended = () => put('preview', 'Test sound');
+    $('speak').onchange = () => {
+      if (!$('speak').checked) silence();
+    };
+    $('again').onclick = playWarning;
+    $('preview').onclick = () => (warning.paused ? playWarning() : silence());
+    function check(text) {
+      const { result: r } = assessFlow(text);
+      put('source', meeting ? 'Meet audio' : 'Flow dictation');
+      if (!r) {
+        silence();
+        announced = false;
+        $('again').hidden = true;
+        $('alert').className = '';
+        put('title', 'Ready to check');
+        put('why', '');
+        put('status', meeting ? 'Waiting for Meet audio' : 'Ready for Flow dictation');
+        put('tip', 'Watch for requests to share codes, send money or install apps.');
+        return;
+      }
+      const high = r.verdict === 'scam';
+      let unsure = r.verdict === 'unsure';
+      $('alert').className = high ? 'risk' : unsure ? 'warn' : '';
+      put('title', high ? 'Likely scam' : unsure ? 'Check the context' : 'No matching warning');
+      put(
+        'why',
+        r.signals
+          .map((x) => (x.code === 'sensitive' && !high ? 'Sensitive code mentioned' : x.label))
+          .join(' · '),
+      );
+      $('again').hidden = !high;
+      put(
+        'tip',
+        high
+          ? 'End the call. Never share a bank OTP or PIN. Verify through the official app.'
+          : unsure
+            ? 'What is the code for? Verify the request independently.'
+            : 'Coverage varies by language. This result cannot verify the caller.',
+      );
+      if (high) {
+        const line = document.createElement('strong');
+        line.textContent = 'अभी कॉल काट दीजिए।';
+        $('tip').prepend(line, document.createElement('br'));
+        $('alert').scrollIntoView({ block: 'nearest' });
+        if (!announced && $('speak').checked) playWarning();
+        announced = true;
+      } else if (announced) {
+        silence();
+        announced = false;
+      }
+    }
+    let media, context, processor, abort;
+    const bars = Array(80).fill(0),
+      brush = $('wave').getContext('2d');
+    function meter(value) {
+      bars.shift();
+      bars.push(Math.min(1, value * 14));
+      brush.clearRect(0, 0, 960, 100);
+      brush.fillStyle = '#83efbc';
+      bars.forEach((v, i) => brush.fillRect(i * 12, 48 - v * 47, 7, 4 + 94 * v));
+    }
+    meter(0);
+    function stop() {
+      revision++;
+      clearTimeout(timer);
+      abort?.abort();
+      processor?.disconnect();
+      context?.close();
+      media?.getTracks().forEach((t) => t.stop());
+      media = context = processor = abort = null;
+      $('start').className = '';
+      put('start', 'Connect Meet tab');
+      $('example').disabled = false;
+      put('status', 'Sharing stopped');
+    }
+    function reset() {
+      stop();
+      check('');
+      bars.fill(0);
+      meter(0);
+      $('words').value = '';
+      put('quote', 'Select the Meet tab and enable “Share tab audio”.');
+    }
+    function switchMode(mode) {
+      meeting = mode;
+      reset();
+      $('agree').checked = false;
+      $('tab').className = mode ? 'on' : '';
+      $('flow').className = mode ? '' : 'on';
+      $('meet').hidden = !mode;
+      $('manual').hidden = mode;
+      if (!mode) $('words').focus();
+    }
+    $('tab').onclick = () => {
+      if (!meeting) switchMode(true);
+    };
+    $('flow').onclick = () => switchMode(false);
+    $('words').oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => check($('words').value), 350);
+    };
+    $('example').onclick = () => {
+      switchMode(false);
+      $('words').value = 'OTP bhejie, mai SBI bank se hu.';
+      check($('words').value);
+      put('source', 'Scripted rehearsal');
+    };
+    $('agree').onchange = () => {
+      if (!$('agree').checked) stop();
+    };
+    $('start').onclick = async () => {
+      if (media) return stop();
+      if (!$('agree').checked) return put('status', 'Confirm permission above first.');
+      reset();
+      const id = revision;
+      try {
+        const shared = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: { suppressLocalAudioPlayback: false },
+          selfBrowserSurface: 'exclude',
+          systemAudio: 'exclude',
+        });
+        if (id !== revision) {
+          shared.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        media = shared;
+        const video = media.getVideoTracks()[0];
+        if (video?.getSettings().displaySurface !== 'browser' || !media.getAudioTracks().length)
+          throw Error();
+        video.enabled = false;
+        media.getTracks().forEach(
+          (t) =>
+            (t.onended = () => {
+              if (id === revision) stop();
+            }),
+        );
+        context = new AudioContext({ sampleRate: 16000 });
+        await context.resume();
+        if (id !== revision) return;
+        abort = new AbortController();
+        const signal = abort.signal;
+        const endpoint = 'http://localhost:8765';
+        $('start').className = 'on';
+        put('start', 'Stop sharing');
+        $('example').disabled = true;
+        put('quote', 'Waiting for speech…');
+        put('status', 'Listening');
+        const offline = () => {
+          if (id !== revision) return;
+          stop();
+          put('status', 'Audio service unavailable. Run Start-Live-Demo.cmd and reconnect.');
+        };
+        fetch(endpoint + '/ready', { signal })
+          .then((r) => {
+            if (!r.ok) offline();
+          })
+          .catch(offline);
+        let parts = [],
+          quiet = 0,
+          active = false,
+          busy = false,
+          history = '';
+        async function send(samples) {
+          busy = true;
+          put('status', 'Checking speech…');
+          try {
+            const res = await fetch(endpoint + '/auto', { method: 'POST', body: samples, signal });
+            if (!res.ok) throw Error();
+            const { text } = await res.json();
+            if (id !== revision) return;
+            if (text && !history.endsWith(text)) {
+              history = (history + ' ' + text).trim().slice(-900);
+              put('quote', history.replace(/\p{Nd}{3,}/gu, '•••'));
+              $('quote').scrollTop = $('quote').scrollHeight;
+              if (!announced) check(history);
+            }
+            put('status', text ? 'Listening' : 'Speech unclear · Listening');
+          } catch {
+            offline();
+          } finally {
+            busy = false;
+          }
+        }
+        processor = context.createScriptProcessor(2048, 1, 1);
+        const input = context.createMediaStreamSource(media);
+        input.connect(processor);
+        processor.connect(context.destination);
+        processor.onaudioprocess = (e) => {
+          if (id !== revision) return;
+          const x = e.inputBuffer.getChannelData(0).slice();
+          const rms = Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / x.length);
+          meter(rms);
+          parts.push(x);
+          if (rms > 0.008) {
+            active = true;
+            quiet = 0;
+          } else quiet++;
+          if (!active && parts.length > 3) parts.shift();
+          if (parts.length > 140) {
+            parts.shift();
+            put('status', 'Audio backlog · Some speech missed');
+          }
+          if (active && !busy && ((quiet >= 6 && parts.length >= 10) || parts.length >= 60)) {
+            const batch = parts.splice(0, 60);
+            const samples = new Float32Array(batch.length * 2048);
+            batch.forEach((p, i) => samples.set(p, i * 2048));
+            active = parts.length > 0;
+            quiet = 0;
+            send(samples);
+          }
+        };
+      } catch {
+        if (id === revision) {
+          stop();
+          put('status', 'Use Chrome or Edge. Select the Meet tab with tab audio enabled.');
+        }
+      }
+    };
+    window.onpagehide = () => {
+      silence();
+      stop();
+    };
+    let request = 0,
+      lookupTimer;
+    function record(text, flag = false) {
+      $('callerBox').classList.toggle('flagged', flag);
+      put('record', text);
+    }
+    function demoNumber() {
+      const last = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+      const reports = 10 + Math.floor(Math.random() * 90);
+      record('⚠ Simulated spam · +91 XXXXX X' + last + ' · ' + reports + ' fictional reports', true);
+    }
+    $('another').onclick = demoNumber;
+    $('mode').onchange = () => {
+      request++;
+      clearTimeout(lookupTimer);
+      $('number').value = '';
+      const i = $('mode').selectedIndex;
+      $('lookup').hidden = i !== 2;
+      $('another').hidden = i !== 1;
+      if (i === 1) return demoNumber();
+      record(i === 0 ? 'Meet doesn’t provide a phone number.' : 'Manual entry · Identity unverified');
+      if (i === 2) $('number').focus();
+    };
+    $('number').oninput = () => {
+      request++;
+      clearTimeout(lookupTimer);
+      record('Manual entry · Identity unverified');
+      if ($('number').value.replace(/\D/g, '').length >= 10) lookupTimer = setTimeout(lookup, 450);
+    };
+    $('lookup').onsubmit = (e) => {
+      e.preventDefault();
+      clearTimeout(lookupTimer);
+      lookup();
+    };
+    async function lookup() {
+      const id = ++request;
+      let n = $('number').value.replace(/[ ()-]/g, '');
+      if (/^\d{10}$/.test(n)) n = '91' + n;
+      else if (/^\+[1-9]\d{7,14}$/.test(n)) n = n.slice(1);
+      else if (!/^91\d{10}$/.test(n)) return record('Check the number format.');
+      record('Checking your flags and the reviewed list…');
+      try {
+        const key = Array.from(
+          new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(n))),
+          (x) => x.toString(16).padStart(2, '0'),
+        ).join('');
+        if (id !== request) return;
+        if (localStorage.getItem('flag.' + key) === 'true')
+          return record('⚠ Marked as spam by you on this browser', true);
+        const res = await fetch('/api/reputation', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) throw Error();
+        const list = await res.json();
+        if (!Array.isArray(list)) throw Error();
+        if (id !== request) return;
+        if (list.includes(key)) record('⚠ Spam report confirmed in the reviewed list', true);
+        else
+          record(
+            list.length ? 'No reviewed match · Risk unknown' : 'No reviewed records yet · Risk unknown',
+          );
+      } catch {
+        if (id === request) record('Lookup unavailable · Risk unknown');
+      }
+    }
+  </script>
+</html>

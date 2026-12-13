@@ -13,3 +13,8 @@ android/*.png
 .shots/
 tools/
 video/
+
+/data/
+
+__pycache__/
+/Finale/

@@ -54,3 +54,33 @@ test('live call: a user reporting what the caller asks is a scam', () => {
   assert.strictEqual(live('वो पैसे मांग रहा है'), 'scam');
   assert.strictEqual(live('click this link install anydesk apk'), 'scam');
 });
+
+test('short secrets are checked even before three words', () => {
+  for (const t of ['OTP', 'O T P', 'O.T.P', 'PIN', 'ओ टी पी', 'ওটিপি', 'ఓటీపీ', 'ஓடிபி', 'O\u200bTP']) assert.equal(verdict(t), 'unsure', t);
+  for (const t of ['money', 'link']) assert.equal(verdict(t), 'unsure', t);
+  assert.equal(analyze('OTP pin OTP').score, 2);
+});
+
+test('a separate request overrides advice', () => {
+  for (const t of ['Never share your OTP. Tell me your OTP.', 'Do not share with anyone, send me the PIN',
+    'किसी को न बताएं, मुझे ओटीपी बताओ']) assert.equal(verdict(t), 'scam', t);
+});
+
+test('advice across languages', () => {
+  for (const t of ['Don’t share your OTP', 'OTP सांगू नका', 'OTP பகிர வேண்டாம்', 'OTP చెప్పవద్దు',
+    'OTP শেয়ার করবেন না', 'ओटीपी किसी को न बताएं']) {
+    assert.equal(verdict(t), 'safe', t);
+    assert.equal(analyze(t).genuineWarning, true, t);
+  }
+});
+
+test('purpose and physical verification are separate from bank and login risk', () => {
+  for (const [text,context] of [['OTP','purpose'],['Uber trip PIN','rideCheck'],['डिलीवरी ओटीपी','parcelCheck'],
+    ['Amazon delivery OTP','parcelCheck'],['cab PIN','rideCheck']]) {
+    const r = analyze(text);
+    assert.equal(r.verdict,'unsure',text);
+    assert.equal(r.context,context,text);
+  }
+  for (const text of ['bank OTP','login OTP','delivery bank OTP','Uber UPI pin','install this application for a refund',
+    'send money immediately my friend is in hospital']) assert.equal(verdict(text),'scam',text);
+});

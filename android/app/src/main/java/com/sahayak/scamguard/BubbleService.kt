@@ -1,497 +1,438 @@
 package com.sahayak.scamguard
 
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.Service
+import android.Manifest
+import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.media.AudioFormat
 import android.media.AudioManager
-import android.os.ParcelFileDescriptor
 import android.media.ToneGenerator
 import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.os.Handler
-import android.os.IBinder
-import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
+import android.os.*
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
-import android.view.WindowManager
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.telephony.TelephonyManager
+import android.view.*
+import android.widget.*
 import kotlin.math.abs
 
-/**
- * The floating green circle that appears on top of an incoming call.
- * Tap it: Sahayak asks for speaker, listens through the mic, checks what the caller says,
- * and warns out loud in the user's language.
- */
-class BubbleService : Service(), TextToSpeech.OnInitListener {
-
+class BubbleService : Service() {
     companion object {
         private const val CHANNEL = "sahayak_call"
-        private const val NOTIF_ID = 7
-        fun show(c: Context, test: Boolean = false) =
-            c.startForegroundService(Intent(c, BubbleService::class.java).putExtra("test", test))
-        fun hide(c: Context) { c.stopService(Intent(c, BubbleService::class.java)) }
+        private const val ID = 7
+        fun show(c: Context, test: Boolean=false, voice: Boolean=false, caller: String?=null) =
+            c.startForegroundService(Intent(c,BubbleService::class.java).putExtra("test",test).putExtra("voice",voice).putExtra("caller",caller))
+        fun hide(c: Context) { c.stopService(Intent(c,BubbleService::class.java)) }
     }
-
+    private val wm by lazy { getSystemService(WindowManager::class.java) }
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var wm: WindowManager
-    private lateinit var pack: Pack
-
-    private var bubble: View? = null
-    private var panelRoot: View? = null
-    private lateinit var card: LinearLayout
-    private lateinit var titleView: TextView
-    private lateinit var liveView: TextView
-    private lateinit var chipsView: TextView
-    private lateinit var levelView: TextView
-    private val pump by lazy { AudioPump(java.io.File(filesDir, "call.pcm")) }
-    private var sessionActive = false   // one recognizer session at a time
-    private var pipeRead: ParcelFileDescriptor? = null
-    private lateinit var hintRow: LinearLayout
-    private lateinit var followRow: LinearLayout
-    private lateinit var followText: TextView
-    private lateinit var btn1930: Button
-
+    private lateinit var ui: Design
+    private var overlay: View? = null
+    private var panel = false
+    private var voice: VoiceSession? = null
     private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var pendingDone: (() -> Unit)? = null
-    private var recognizer: SpeechRecognizer? = null
-    private var listening = false
-    private var speaking = false
-    private var prevSpeaker = false
+    private var ready = false
+    private var pending: String? = null
+    private var tone: ToneGenerator? = null
+    private var testPanel=false
+    private var caller: String? = null
+    private var question = ""
+    private var continuous=false
+    private var meter:ProgressBar?=null
+    private var micNote:TextView?=null
+    private var rolling=""
+    private var highest: Result? = null
+    private val expire = Runnable { if (!inCall() && !panel) stopSelf() }
 
-    private var transcript = ""
-    private var level = Verdict.LISTENING
-    private var noisyCount = 0
-    private var silenceCount = 0
-    private var audioErrors = 0
-    private var askedShared = false
-    private var lastSignals = ""
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    // ---------------------------------------------------------------- lifecycle
+    override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        pack = Prefs.lang(this)
-        tts = TextToSpeech(this, this)
+        ui = Design(this)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL,"Sahayak",NotificationManager.IMPORTANCE_LOW))
+        tts = TextToSpeech(this) { status ->
+            handler.post {
+                ready = status == TextToSpeech.SUCCESS
+                if (ready) pending?.let { speak(it) }
+            }
+        }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Call protection", NotificationManager.IMPORTANCE_LOW))
-        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, notification("Sahayak is ready", "Tap the green circle if the caller sounds like a scam"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(NOTIF_ID, notification("Sahayak is ready", "Tap the green circle if the caller sounds like a scam"))
-        if (bubble == null && panelRoot == null) addBubble()
-        // A test circle (from the app's button) is not tied to a call, so it removes itself.
-        if (intent?.getBooleanExtra("test", false) == true) {
-            handler.postDelayed({ if (!isCallActive() && panelRoot == null) stopSelf() }, 60_000)
+    private fun foreground(mic: Boolean) {
+        val n = Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_shield)
+            .setOngoing(true).setContentTitle("Sahayak")
+            .setContentText(if(mic) ui.pack.listening else ui.tr("talk")).build()
+        when {
+            Build.VERSION.SDK_INT>=34 -> startForeground(ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                (if(mic) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0))
+            Build.VERSION.SDK_INT>=30 -> startForeground(ID,n,if(mic) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
+            else -> startForeground(ID,n)
         }
+    }
+
+    override fun onStartCommand(intent: Intent?,flags: Int,startId: Int): Int {
+        if (!Settings.canDrawOverlays(this) || runCatching { foreground(voice!=null) }.isFailure) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        handler.removeCallbacks(expire)
+        val test = intent?.getBooleanExtra("test",false)==true
+        testPanel=test
+        if (!test) {
+            val next=intent?.getStringExtra("caller")
+            if(next!=caller && !panel) reset()
+            caller=next
+        } else if (!inCall()) caller=null
+        if (overlay==null || (test && highest==null)) {
+            reset()
+            ui = Design(this)
+            if (intent?.getBooleanExtra("voice",false)==true) listen() else bubble()
+        }
+        if (test && !panel) handler.postDelayed(expire,60000)
         return START_NOT_STICKY
     }
 
     @Suppress("DEPRECATION")
-    private fun isCallActive(): Boolean = try {
-        getSystemService(android.telephony.TelephonyManager::class.java).callState != android.telephony.TelephonyManager.CALL_STATE_IDLE
-    } catch (_: Exception) { false }
+    private fun inCall() = runCatching {
+        getSystemService(TelephonyManager::class.java).callState != TelephonyManager.CALL_STATE_IDLE
+    }.getOrDefault(false) || getSystemService(AudioManager::class.java).mode == AudioManager.MODE_IN_CALL
 
-    private fun notification(title: String, text: String) = Notification.Builder(this, CHANNEL)
-        .setSmallIcon(R.drawable.ic_shield).setContentTitle(title).setContentText(text).setOngoing(true).build()
-
-    // Android only lets an app use the mic while it counts as "in the foreground". After the user taps the circle,
-    // upgrade the service to a microphone service so the call-time listening is not silenced.
-    private fun upgradeToMicrophone() {
+    private fun attach(view: View, lp: WindowManager.LayoutParams) {
+        detach()
         try {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(
-                NOTIF_ID, notification("Sahayak is listening", "Checking the call for scams"),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-            )
-        } catch (e: Exception) {
-            android.util.Log.w("Sahayak", "Could not start microphone service: $e")
-        }
+            wm.addView(view,lp)
+            overlay=view
+        } catch (_: Exception) { stopSelf() }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    private fun detach() {
+        overlay?.let { runCatching { wm.removeViewImmediate(it) } }
+        overlay=null
+    }
+
+    private fun stopVoice() {
+        continuous=false
+        rolling=""
+        meter=null;micNote=null
+        if (voice==null) return
+        voice?.close()
+        voice=null
+        runCatching { foreground(false) }
+    }
+
+    private fun reset() {
+        stopVoice()
+        pending=null
+        tts?.stop()
+        highest=null
+        question=""
+        detach()
+        panel=false
+    }
 
     override fun onDestroy() {
-        android.util.Log.i("Sahayak", "service destroyed")
-        stopListening()
-        removeView(bubble); removeView(panelRoot)
-        tts?.stop(); tts?.shutdown()
+        reset()
         handler.removeCallbacksAndMessages(null)
+        tone?.release()
+        tts?.shutdown()
+        tts=null
         super.onDestroy()
     }
 
-    override fun onInit(status: Int) {
-        if (status != TextToSpeech.SUCCESS) return
-        tts?.setLanguage(pack.locale)
-        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) {}
-            override fun onDone(id: String?) { handler.post { speechFinished() } }
-            @Deprecated("Deprecated in Java")
-            override fun onError(id: String?) { handler.post { speechFinished() } }
-        })
-        ttsReady = true
+    private fun closePanel() {
+        reset()
+        if(inCall()) bubble() else stopSelf()
     }
 
-    private fun removeView(v: View?) { try { if (v != null) wm.removeView(v) } catch (_: Exception) {} }
+    private fun params(w: Int,h: Int) = WindowManager.LayoutParams(w,h,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT)
 
-    // ---------------------------------------------------------------- floating circle
-
-    private fun addBubble() {
-        val b = TextView(this).apply {
-            text = "🛡"; textSize = 28f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL; setColor(0xFF0B5D3B.toInt()); setStroke(dp(3), Color.WHITE)
-            }
-            elevation = dp(8).toFloat()
+    @Suppress("ClickableViewAccessibility")
+    private fun bubble() = with(ui) {
+        val size=dp(68)
+        val lp=params(size,size).apply { gravity=Gravity.TOP or Gravity.START; x=dp(10);y=dp(168) }
+        val risk=Reputation.status(this@BubbleService,caller)
+        val b=icon(if (risk=="unrated") R.drawable.ic_logo else R.drawable.ic_alert,Color.WHITE).apply {
+            background=shape(color(if(risk=="unrated") "006B54" else "A74800"),40,Color.WHITE)
+            pad(13)
+            action(tr("talk")) { showPanel(); speak(tr("ask")) }
         }
-        val lp = WindowManager.LayoutParams(
-            dp(68), dp(68), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.START; x = dp(8); y = dp(180) }
-
-        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var dragging = false
-        b.setOnTouchListener { _, e ->
-            when (e.action) {
-                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = lp.x; startY = lp.y; dragging = false }
+        var x0=0f; var y0=0f; var left=0; var top=0; var drag=false
+        b.setOnTouchListener { v,e ->
+            when(e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0=e.rawX;y0=e.rawY;left=lp.x;top=lp.y;drag=false }
                 MotionEvent.ACTION_MOVE -> {
-                    if (abs(e.rawX - downX) > dp(8) || abs(e.rawY - downY) > dp(8)) dragging = true
-                    if (dragging) {
-                        lp.x = startX + (e.rawX - downX).toInt(); lp.y = startY + (e.rawY - downY).toInt()
-                        try { wm.updateViewLayout(b, lp) } catch (_: Exception) {}
+                    if(abs(e.rawX-x0)>dp(8) || abs(e.rawY-y0)>dp(8)) drag=true
+                    if(drag) {
+                        val screen=resources.displayMetrics
+                        lp.x=(left+(e.rawX-x0).toInt()).coerceIn(0,maxOf(0,screen.widthPixels-size))
+                        lp.y=(top+(e.rawY-y0).toInt()).coerceIn(0,maxOf(0,screen.heightPixels-size))
+                        runCatching { wm.updateViewLayout(v,lp) }
                     }
                 }
-                MotionEvent.ACTION_UP -> if (!dragging) openPanel()
+                MotionEvent.ACTION_UP -> if(!drag) v.performClick()
             }
             true
         }
-        ObjectAnimator.ofPropertyValuesHolder(
-            b, PropertyValuesHolder.ofFloat("scaleX", 1f, 1.15f), PropertyValuesHolder.ofFloat("scaleY", 1f, 1.15f),
-        ).apply { duration = 700; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE; start() }
-        wm.addView(b, lp)
-        bubble = b
+        attach(b,lp)
     }
 
-    // ---------------------------------------------------------------- panel
-
-    private fun button(label: String, color: Int, onClick: () -> Unit) = Button(this).apply {
-        text = label; setTextColor(Color.WHITE); isAllCaps = false; textSize = 16f
-        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(color) }
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) }
+    private fun speak(text: String) {
+        if(!ready) { pending=text;return }
+        pending=null
+        if ((tts?.setLanguage(ui.pack.locale) ?: -1)>=0)
+            tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"sahayak")
     }
 
-    private fun openPanel() {
-        removeView(bubble); bubble = null
-        upgradeToMicrophone()
-        pack = Prefs.lang(this)
-        tts?.setLanguage(pack.locale)
-
-        titleView = TextView(this).apply { textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF1B1B1B.toInt()) }
-        liveView = TextView(this).apply { textSize = 14f; setTextColor(0xFF555555.toInt()); maxLines = 3 }
-        chipsView = TextView(this).apply { textSize = 12f; setTextColor(0xFF8A1C1C.toInt()) }
-        levelView = TextView(this).apply { textSize = 12f; setTextColor(0xFF555555.toInt()) }
-
-        // "What is the caller asking for?" Four big buttons (the voice option does the same thing).
-        val c = pack.code
-        fun tile(label: String, phrase: String, color: Int) = button(label, color) { addHint(phrase) }.apply {
-            setTextColor(0xFF1D1B24.toInt()); textSize = 19f; layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
-        }
-        hintRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        hintRow.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(tile("🔢  OTP", "otp maang raha hai", 0xFFD9D1FB.toInt()))
-            addView(tile("💸  " + UiText.money(c), "paisa maang raha hai send money", 0xFFFFE7A6.toInt()))
-        })
-        hintRow.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(tile("⚠️  " + UiText.threat(c), "dhamki arrest block turant legal action", 0xFFFFE7A6.toInt()))
-            addView(tile("🔗  " + UiText.link(c), "click this link install anydesk apk", 0xFFD9D1FB.toInt()))
-        })
-
-        followText = TextView(this).apply { textSize = 18f; setTextColor(0xFF1B1B1B.toInt()) }
-        followRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        val yn = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        yn.addView(button(pack.yes, 0xFFC62828.toInt()) { answerShared(true) })
-        yn.addView(button(pack.no, 0xFF2E7D32.toInt()) { answerShared(false) })
-        followRow.addView(followText); followRow.addView(yn)
-
-        btn1930 = button("📞 1930", 0xFFC62828.toInt()) { openUri(Intent.ACTION_DIAL, "tel:1930") }
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(btn1930)
-        var num = Prefs.familyNumber(this).filter { it.isDigit() }
-        if (num.length == 10) num = "91$num"   // Indian mobile without country code
-        if (num.isNotEmpty()) {
-            actions.addView(button("💬 " + Prefs.familyName(this).ifBlank { "WhatsApp" }, 0xFF1FA855.toInt()) {
-                val msg = "⚠️ " + pack.wa + if (lastSignals.isNotEmpty()) " [$lastSignals]" else ""
-                openUri(Intent.ACTION_VIEW, "https://wa.me/$num?text=" + Uri.encode(msg))
-            })
-        }
-        actions.addView(button("✕", 0xFF757575.toInt()) { closePanel() })
-
-        card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(10))
-            addView(titleView); addView(liveView); addView(chipsView); addView(levelView); addView(hintRow); addView(followRow); addView(actions)
-        }
-        val root = FrameLayout(this).apply { setPadding(dp(10), 0, dp(10), 0); addView(card) }
-        val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(56) }
-        wm.addView(root, lp)
-        panelRoot = root
-
-        render(Verdict.LISTENING)
-        liveView.text = "🎤 " + UiText.softly(pack.code)
-        transcript = ""; level = Verdict.LISTENING; noisyCount = 0; silenceCount = 0; audioErrors = 0; askedShared = false
-        listening = true
-        speak(UiText.ask(pack.code)) { startRecognizer() }
+    private fun preview() {
+        continuous=true
+        rolling=""
+        listen()
     }
 
-    private fun closePanel() {
-        android.util.Log.i("Sahayak", "panel closed by user")
-        stopListening()
-        tts?.stop(); speaking = false
-        removeView(panelRoot); panelRoot = null
-        // Still on the call: keep the circle for later. No call: remove everything.
-        if (isCallActive()) addBubble() else stopSelf()
+    private fun level(value:Int) {
+        meter?.progress=(kotlin.math.sqrt(maxOf(0,value).toDouble())*3).toInt().coerceAtMost(100)
+        if(value<0)micNote?.text=ui.tr("working")
     }
 
-    private fun render(v: Verdict) {
-        val (icon, text, border, bg) = when (v) {
-            Verdict.SCAM -> Quad("🚨 ", pack.scam, 0xFFC62828.toInt(), 0xFFFFEBEE.toInt())
-            Verdict.UNSURE -> Quad("❓ ", pack.unsure, 0xFFB26A00.toInt(), 0xFFFFF8E1.toInt())
-            Verdict.SAFE -> Quad("✅ ", pack.safe, 0xFF2E7D32.toInt(), 0xFFE8F5E9.toInt())
-            Verdict.LISTENING -> Quad("🎙 ", UiText.ask(pack.code), 0xFF1565C0.toInt(), Color.WHITE)
-        }
-        titleView.text = icon + text
-        card.background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(bg); setStroke(dp(3), border) }
+    private fun segment(text:String) {
+        rolling=(rolling+" "+text).trim().takeLast(1200)
+        val r=Analyzer.analyze(rolling,1)
+        if(r.verdict==Verdict.SCAM || r.context.isNotEmpty())check(rolling)
+        else micNote?.text=ui.pack.listening
     }
 
-    private data class Quad(val a: String, val b: String, val c: Int, val d: Int)
-
-    private fun openUri(action: String, uri: String) {
-        try { startActivity(Intent(action, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
-    }
-
-    // ---------------------------------------------------------------- speaker + voice out
-
-    @Suppress("DEPRECATION")
-    private fun speakerOn() {
-        val am = getSystemService(AudioManager::class.java)
-        prevSpeaker = am.isSpeakerphoneOn
-        try { am.isSpeakerphoneOn = true } catch (_: Exception) { /* user turns speaker on by hand; we say so out loud */ }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun restoreSpeaker() {
-        try { getSystemService(AudioManager::class.java).isSpeakerphoneOn = prevSpeaker } catch (_: Exception) {}
-    }
-
-    // The mic is paused while we talk, so the app never hears (and flags) its own "OTP mat batao".
-    private fun speak(text: String, tries: Int = 0, done: (() -> Unit)? = null) {
-        if (!ttsReady && tries < 10) { handler.postDelayed({ speak(text, tries + 1, done) }, 300); return }
-        if (!ttsReady) { done?.invoke(); return }
-        pauseRecognizer()
-        speaking = true
-        pendingDone = done
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, System.nanoTime().toString())
-    }
-
-    private fun speechFinished() {
-        speaking = false
-        val d = pendingDone; pendingDone = null
-        d?.invoke()
-        if (listening && recognizer != null) listenSoon()
-    }
-
-    private fun alertPhone() {
-        try {
-            val v = getSystemService(Vibrator::class.java)
-            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300, 150, 600), -1))
-            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-            tg.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700)
-            handler.postDelayed({ tg.release() }, 1000)
-        } catch (_: Exception) {}
-    }
-
-    // ---------------------------------------------------------------- voice in
-
-    private fun startRecognizer() {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            liveView.text = "Speech recognition is not available on this phone. Install/update the Google app."
-            hintRow.visibility = View.VISIBLE
+    private fun listen() {
+        if(voice!=null) { stopVoice(); showPanel();return }
+        pending=null
+        tts?.stop()
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED ||
+            runCatching { foreground(true) }.isFailure) {
+            stopVoice()
+            showPanel(ui.tr("mic")+" · "+ui.tr("settings"))
             return
         }
-        recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply { setRecognitionListener(listener) }
-        if (Build.VERSION.SDK_INT >= 33) pump.start()
-        listenSoon(0)
+        voice=VoiceSession(this) { text ->
+            val error=voice?.failure ?: "retry"
+            val heard=text ?: rolling.takeIf { it.isNotBlank() }
+            stopVoice()
+            if(heard==null)showPanel(ui.tr(error)) else check(heard)
+        }
+        showPanel()
+        voice?.start(ui.pack.tag,inCall(),continuous,::level,::segment)
     }
 
-    private fun listenSoon(delay: Long = 300) {
-        handler.postDelayed({
-            if (!listening || speaking || sessionActive) return@postDelayed
-            sessionActive = true
-            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, pack.tag)
-                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-            // Android 13+: give the recognizer our own audio, so it does not need the (call-blocked) mic itself.
-            if (Build.VERSION.SDK_INT >= 33) {
-                try {
-                    val pipe = ParcelFileDescriptor.createPipe()
-                    closePipe(); pipeRead = pipe[0]
-                    pump.attach(ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]))
-                    i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0])
-                    i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
-                    i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                    i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
-                } catch (e: Exception) { android.util.Log.w("Sahayak", "audio pipe failed: $e") }
+    private fun check(text: String) {
+        stopVoice()
+        // Treat a single spoken category the same as tapping its tile.
+        val report = when(text.trim().lowercase()) {
+            ui.tr("money").lowercase(), "money" -> "asking for money"
+            ui.tr("threat").lowercase(), "threat", "threats" -> "threatening"
+            ui.tr("link").lowercase(), "link", "app" -> "click this link install this app"
+            else -> text
+        }
+        if (question.isNotEmpty()) {
+            val answer=text.trim().lowercase().trimEnd('.', '!', '?', '।')
+            val strong=Analyzer.analyze(text,1).verdict==Verdict.SCAM
+            val purpose=question=="purpose"
+            val options=if (question=="purpose") listOf("bank","login","delivery","ride","unknown") else emptyList()
+            val match=options.firstOrNull { answer.contains(ui.tr(it).lowercase()) || answer.contains(it) }
+            if (!strong && match!=null) { choose(match);return }
+            if (!strong && purpose && listOf("बैंक","भुगतान","लॉगिन","payment","upi","account").any { answer.contains(it) }) {
+                choose("bank");return
             }
-            android.util.Log.i("Sahayak", "startListening lang=${pack.tag} ownAudio=${Build.VERSION.SDK_INT >= 33}")
-            try { recognizer?.startListening(i) } catch (_: Exception) { recreateRecognizer() }
-        }, delay)
-    }
-
-    private fun closePipe() {
-        try { pipeRead?.close() } catch (_: Exception) {}
-        pipeRead = null
-    }
-
-    private fun recreateRecognizer() {
-        recognizer?.destroy(); recognizer = null
-        handler.postDelayed({ if (listening) startRecognizer() }, 800)
-    }
-
-    private fun pauseRecognizer() { sessionActive = false; try { recognizer?.cancel() } catch (_: Exception) {} }
-
-    private fun stopListening() {
-        listening = false
-        pump.stop(); closePipe()
-        try { recognizer?.cancel(); recognizer?.destroy() } catch (_: Exception) {}
-        recognizer = null
-    }
-
-    private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(p: Bundle?) {}
-        override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rms: Float) {}
-        override fun onBufferReceived(b: ByteArray?) {}
-        // Close our audio pipe: the recognizer waits for the stream to end before it returns the words.
-        override fun onEndOfSpeech() { pump.attach(null) }
-        override fun onEvent(t: Int, p: Bundle?) {}
-
-        override fun onPartialResults(b: Bundle?) {
-            val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
-            liveView.text = (transcript + " " + t).trim()
-            levelView.text = "🎤 hearing…"
-            check((transcript + " " + t).trim())   // warn on the partial words, no need to wait for the final result
+            if(!purpose && (answer==ui.pack.yes.lowercase() || answer==ui.pack.no.lowercase())) {
+                choose(if(answer==ui.pack.yes.lowercase()) "yes" else "no");return
+            }
         }
-
-        override fun onResults(b: Bundle?) {
-            val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-            sessionActive = false
-            android.util.Log.i("Sahayak", "onResults '$t'")
-            levelView.text = "🎤 heard: " + t.take(50)
-            audioErrors = 0
-            if (t.isBlank()) { listenSoon(); return }
-            silenceCount = 0
-            transcript = (transcript + " " + t).trim()
-            liveView.text = transcript
-            check()
-            if (!speaking) listenSoon()
+        val r=Analyzer.analyze(report,1)
+        // A previously reported caller makes an ambiguous code request higher risk.
+        if (r.context.isNotEmpty() && Reputation.status(this,caller)!="unrated") {
+            question=""
+            highest=r.copy(verdict=Verdict.SCAM)
+            showPanel()
+            alert()
+            speak(ui.tr("danger")+". "+ui.alertText(r)+" "+ui.pack.askShared)
+            return
         }
+        if(r.context.isNotEmpty()) {
+            question=r.context
+            showPanel()
+            speak(ui.tr(question))
+            return
+        }
+        if(r.verdict==Verdict.SCAM) {
+            highest=r
+            showPanel()
+            alert()
+            speak(ui.tr("danger")+". "+ui.alertText(r)+" "+ui.pack.askShared)
+        } else {
+            val msg=if (r.genuineWarning && r.score==0) ui.tr("verify") else ui.pack.unsure
+            showPanel(msg)
+            speak(msg)
+        }
+    }
 
-        override fun onError(error: Int) {
-            sessionActive = false
-            android.util.Log.i("Sahayak", "onError $error")
-            levelView.text = if (error == 7 || error == 6 || error == 5) "" else "Mic problem. Tap a button below."
-            when (error) {
-                SpeechRecognizer.ERROR_NO_MATCH -> listenSoon()
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> listenSoon()
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
-                    liveView.text = "Allow the Microphone for Sahayak in the app, then try again."; stopListening()
+    private fun choose(key:String) {
+        stopVoice()
+        question=""
+        when(key) {
+            "bank","login","no" -> check("bank otp")
+            "delivery","ride" -> {
+                question=if(key=="delivery") "parcelCheck" else "rideCheck"
+                showPanel()
+                speak(ui.tr(question))
+            }
+            else -> {
+                val msg=ui.tr(if(key=="yes") "verify" else "otp")
+                showPanel(msg)
+                speak(msg)
+            }
+        }
+    }
+
+    private fun open(action: String,url: String) {
+        runCatching { startActivity(Intent(action,Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onSuccess { closePanel() }
+            .onFailure { Toast.makeText(this,ui.tr("retry"),Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun showPanel(note: String?=null, reply: String?=null): Unit = with(ui) {
+        panel=true
+        val card=box().apply {
+            pad(16,14)
+            put(box(true).apply {
+                put(brand(),0,WRAP,1f)
+                put(icon(R.drawable.ic_x,ink).apply {
+                    background=shape(tint,25);pad(12)
+                    action(tr("close")) { closePanel() }
+                },dp(48),dp(48))
+            })
+        }
+        val risk = Reputation.status(ctx,caller)
+        if (caller!=null || !testPanel) card.put(label(tr(risk),15,if(risk=="unrated") muted else brown,true).apply {
+            background=shape(if(risk=="unrated") tint else amber,12); pad(10,7)
+        },gap=6)
+        val result=highest
+        if (result==null) {
+            card.put(label(tr(question.ifEmpty { "ask" }),22,ink,true),gap=10)
+            if (note!=null) card.put(label(note,17,brown,true).apply { background=shape(amber);pad(10) },gap=8)
+            val title=if(voice==null) tr("speak") else pack.listening+" · "+tr("stop")
+            card.put(button(title,if(voice==null)primary else color("B51E31"),if(voice==null)base else Color.WHITE,R.drawable.ic_mic) { listen() },gap=13)
+            if(voice!=null) {
+                meter=ProgressBar(ctx,null,android.R.attr.progressBarStyleHorizontal).also {
+                    it.max=100
+                    card.put(it,FULL,dp(12),gap=8)
                 }
-                SpeechRecognizer.ERROR_AUDIO -> {
-                    // Some phones keep the mic for the call itself. Offer the three big buttons instead.
-                    if (++audioErrors >= 3) liveView.text = "Mic is busy. Tap what the caller is asking for."
-                    recreateRecognizer()
+                micNote=label(if(continuous)tr("listenDemo") else pack.listening,15,muted,center=true).also {
+                    card.put(it,gap=4)
                 }
-                else -> recreateRecognizer()
             }
-        }
-    }
-
-    private fun onNoise() { noisyCount++ }
-
-    private fun addHint(phrase: String) {
-        transcript = "$transcript $phrase".trim()
-        liveView.text = transcript
-        check()
-    }
-
-    // ---------------------------------------------------------------- verdict
-
-    private fun check(text: String = transcript) {
-        val r = Analyzer.analyze(text, minWords = 1)
-        // Live call: only warn. "Nothing found" is never shown (the user only reports what they hear), and never go SCAM -> lower.
-        if (r.verdict == Verdict.LISTENING || r.verdict == Verdict.SAFE || r.verdict.ordinal < level.ordinal) return
-        val changed = r.verdict != level
-        level = r.verdict
-        render(r.verdict)
-        chipsView.text = r.signals.joinToString("  •  ") { it.label }
-        lastSignals = r.signals.joinToString(", ") { it.label }
-        if (!changed) return
-        when (r.verdict) {
-            Verdict.SCAM -> {
-                alertPhone()
-                speak(pack.scam) { if (!askedShared) askShared() }
+            if (question.isNotEmpty()) {
+                val options=if (question=="purpose") listOf("bank","login","delivery","ride","unknown") else listOf("yes","no","unknown")
+                for (pair in options.chunked(2)) card.put(box(true).apply {
+                    for ((i,key) in pair.withIndex()) {
+                        val name=when(key) { "yes" -> pack.yes; "no" -> pack.no; else -> tr(key) }
+                        put(button(name,tint,ink) { choose(key) },0,WRAP,1f,i*8)
+                    }
+                },gap=9)
+            } else {
+                val choices=listOf(
+                    Triple("OTP / PIN",R.drawable.ic_otp,"otp"),
+                    Triple(tr("money"),R.drawable.ic_money,"asking for money"),
+                    Triple(tr("threat"),R.drawable.ic_alert,"threatening"),
+                    Triple(tr("link"),R.drawable.ic_link,"click this link install this app"))
+                for (pair in choices.chunked(2)) {
+                    card.put(box(true).apply {
+                        for ((index,item) in pair.withIndex()) {
+                            val (text,id,phrase)=item
+                            put(box().apply {
+                                gravity=Gravity.CENTER
+                                minimumHeight=dp(83)
+                                pad(4,9)
+                                background=shape(if(id==R.drawable.ic_otp || id==R.drawable.ic_link) tint else amber,16)
+                                put(icon(id,ink),dp(28),dp(28))
+                                put(label(text,18,ink,true,true),gap=4)
+                                action(text) { check(phrase) }
+                            },0,WRAP,1f,if(index==0)0 else 10)
+                        }
+                    },gap=10)
+                }
             }
-            Verdict.UNSURE -> speak(pack.unsure)
-            else -> {}
+            card.put(label(UiText.softly(pack.code),14,muted,center=true),gap=12)
+            if (question.isEmpty() && voice==null) {
+                val consent=CheckBox(ctx).apply {
+                    text=tr("agree")
+                    setTextColor(muted)
+                    textSize=14f
+                }
+                card.put(consent,gap=6)
+                card.put(button(tr("listenDemo"),paper,primary) {
+                    if(consent.isChecked) preview() else {
+                        consent.error=tr("agree")
+                        consent.post { consent.requestRectangleOnScreen(android.graphics.Rect(0,0,consent.width,consent.height)) }
+                    }
+                },gap=6)
+            }
+        } else {
+            card.put(box().apply {
+                background=shape(color("B51E31"),16)
+                pad(12)
+                put(box(true).apply {
+                    gravity=Gravity.CENTER
+                    put(icon(R.drawable.ic_alert,Color.WHITE),dp(25),dp(25))
+                    put(label(tr("danger"),19,Color.WHITE,true,true),WRAP,gap=7)
+                })
+                put(label(alertText(result),23,Color.WHITE,true,true),gap=6)
+            },gap=12)
+            card.put(label(reply ?: pack.askShared,18,ink,true),gap=15)
+            if (reply==null) card.put(box(true).apply {
+                for ((index,pair) in listOf(pack.yes to pack.sharedYes,pack.no to pack.sharedNo).withIndex()) {
+                    put(button(pair.first,tint,ink) { showPanel(reply=pair.second);speak(pair.second) },0,WRAP,1f,index*10)
+                }
+            },gap=10)
+            card.put(box(true).apply {
+                put(button("1930",paper,red,R.drawable.ic_phone) { open(Intent.ACTION_DIAL,"tel:1930") },0,WRAP,1f)
+                val num=familyNumber(Prefs.familyNumber(ctx))
+                if(num!=null) put(button(tr("alert"),paper,primary,R.drawable.ic_family) {
+                    open(Intent.ACTION_VIEW,"https://wa.me/$num?text="+Uri.encode(tr("wa")))
+                },0,WRAP,1.35f,6)
+            },gap=14)
         }
+        caller?.let { key ->
+            val marked=Reputation.prefs(ctx).getBoolean(key,false)
+            card.put(button(tr(if(marked)"undo" else "flag"),tint,ink) {
+                Reputation.prefs(ctx).edit().putBoolean(key,!marked).apply()
+                showPanel(note,reply)
+            },gap=10)
+        }
+        val scroll=ScrollView(ctx).apply {
+            background=shape(base,24,line)
+            addView(card)
+        }
+        val metrics=resources.displayMetrics
+        val width=minOf(dp(420),metrics.widthPixels-dp(22))
+        scroll.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((metrics.heightPixels*.66).toInt(),View.MeasureSpec.AT_MOST))
+        attach(scroll,params(width,scroll.measuredHeight).apply {
+            gravity=Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y=minOf(dp(120),metrics.heightPixels/6)
+        })
     }
 
-    private fun askShared() {
-        askedShared = true
-        followText.text = pack.askShared
-        followRow.visibility = View.VISIBLE
-        speak(pack.askShared)
-    }
-
-    private fun answerShared(yes: Boolean) {
-        followRow.visibility = View.GONE
-        speak(if (yes) pack.sharedYes else pack.sharedNo)
-        if (yes) ObjectAnimator.ofFloat(btn1930, "alpha", 1f, 0.4f).apply { duration = 500; repeatCount = 6; repeatMode = ObjectAnimator.REVERSE; start() }
+    @Suppress("DEPRECATION")
+    private fun alert() {
+        runCatching {
+            getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0,240,140,380),-1))
+        }
+        runCatching {
+            tone?.release()
+            tone=ToneGenerator(AudioManager.STREAM_MUSIC,65).apply { startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,450) }
+        }
     }
 }

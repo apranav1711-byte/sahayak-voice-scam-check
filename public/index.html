@@ -1,139 +1,271 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e8e0f7">
-  <meta name="description" content="Sahayak: a voice-first scam-call shield for India. Say or tap what the caller asks for and get a spoken warning in your language.">
-  <title>Sahayak – voice-first scam shield</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div class="phone">
-
-  <!-- ===================== HOME ===================== -->
-  <section id="home" class="view active">
-    <header class="top">
-      <div class="logo">🛡</div>
-      <label class="pillsel"><span class="dot"></span><select id="lang" aria-label="Language"></select></label>
-      <div class="avatar" aria-hidden="true">S</div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f5faf6" />
+    <title>Sahayak | Voice alerts for scam calls</title>
+    <meta
+      name="description"
+      content="Check what a caller is asking for. Hear a warning in your language before sharing a code or sending money."
+    />
+    <link rel="icon" href="icon.svg" />
+    <script>
+      if (location.hash === '#live' && ['localhost', '127.0.0.1'].includes(location.hostname))
+        location.replace('app.html#live');
+    </script>
+    <link rel="preload" href="fonts/dm-semibold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/instrument.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="landing.css" />
+    <script defer src="analyzer.js"></script>
+    <script defer src="orb.js"></script>
+    <script defer src="landing.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="download-icon" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </symbol>
+        <symbol id="jump" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" /></symbol>
+        <symbol id="audio" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4" /></symbol>
+        <symbol id="lock" viewBox="0 0 24 24">
+          <rect x="5" y="10" width="14" height="11" rx="3" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="wrap">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="39" height="39" />Sahayak</a>
+      <nav>
+        <a href="#check">How it works</a><a href="#languages">Languages</a><a href="#privacy">Privacy</a>
+      </nav>
+      <a class="btn dark" href="app.html"
+        >Open app <svg><use href="#jump" /></svg
+      ></a>
     </header>
-
-    <h1 class="hello">Hello 👋</h1>
-    <p class="sub">Stay safe from scam calls</p>
-
-    <div class="tiles">
-      <button class="tile lav tall" id="tTalk">
-        <span class="ico">🎙️</span>
-        <b>Talk to<br>Sahayak</b>
-        <small>Let's try it now</small>
-      </button>
-      <button class="tile yel" id="tCheck">
-        <span class="badge">New</span>
-        <span class="ico">💬</span>
-        <b>Check a<br>message</b>
-      </button>
-      <a class="tile dark" href="tel:1930">
-        <span class="ico">📞</span>
-        <b>Report on<br>1930</b>
-      </a>
-    </div>
-
-    <div class="sect"><b>Recent checks</b><button id="clearHist" class="link">Clear</button></div>
-    <ul id="recent" class="list"></ul>
-    <div class="spacer"></div>
-  </section>
-
-  <!-- ===================== CHAT ===================== -->
-  <section id="chat" class="view">
-    <header class="top2">
-      <button class="round" id="back" aria-label="Back">‹</button>
-      <div class="title">Sahayak <span class="caret">⌄</span></div>
-      <button class="round" id="clearChat" aria-label="New chat">⋯</button>
-    </header>
-
-    <div id="thread" class="thread" aria-live="polite"></div>
-
-    <div class="quick" id="quick">
-      <button data-p="otp maang raha hai">🔢 OTP</button>
-      <button data-p="paisa maang raha hai send money">💸 Money</button>
-      <button data-p="dhamki arrest block turant legal action">⚠️ Threat</button>
-      <button data-p="click this link install anydesk apk">🔗 Link / app</button>
-    </div>
-
-    <form class="composer" id="form">
-      <input id="q" autocomplete="off" placeholder="What did the caller say? Type or speak…" aria-label="Message">
-      <button type="button" class="mic" id="mic" aria-label="Speak">🎙</button>
-      <button type="submit" class="plus" aria-label="Check">➤</button>
-    </form>
-  </section>
-
-  <!-- ===================== FACTS ===================== -->
-  <section id="facts" class="view">
-    <header class="top2">
-      <button class="round" id="back2" aria-label="Back">‹</button>
-      <div class="title">Scam facts</div>
-      <span class="round ghost"></span>
-    </header>
-
-    <div class="scroll">
-      <div class="stat lav">
-        <small>Lost to cyber fraud in India, 2024</small>
-        <div class="big">₹22,845 crore</div>
-        <p>36.4 lakh financial-fraud complaints. Up 206% from ₹7,465 crore in 2023.</p>
-      </div>
-
-      <div class="card">
-        <div class="cap">Biggest scam types in 2024 <i>(₹ crore)</i></div>
-        <div class="vbars" id="typeBars"></div>
-      </div>
-
-      <div class="card">
-        <div class="cap">Losses, 2023 vs 2024 <i>(₹ crore)</i></div>
-        <div class="vbars" id="yearBars"></div>
-      </div>
-
-      <div class="plan yel">
-        <div class="planhead"><span class="planico">📲</span><div><b>Get the Android app</b><small>Floating circle over unknown calls</small></div><span class="tag">Free</span></div>
-        <ul class="ticks"><li>Appears only for unknown numbers</li><li>Say or tap what the caller asks</li><li>Spoken warning in 6 languages</li></ul>
-        <a class="cta" href="sahayak.apk" download>Download the APK</a>
-        <small class="fine">Allow “install unknown apps”, then switch on Accessibility → Sahayak.</small>
-      </div>
-
-      <div class="card">
-        <div class="cap">Family member to alert</div>
-        <input id="famName" class="field" placeholder="Name, e.g. Beta">
-        <input id="famNum" class="field" inputmode="tel" placeholder="Phone number">
-        <button class="cta dark2" id="saveFam">Save</button>
-      </div>
-
-      <div class="card">
-        <div class="cap">Stay safe</div>
-        <ul class="ticks tight">
-          <li>No bank or officer ever asks for your OTP, PIN or CVV.</li>
-          <li>“Digital arrest” does not exist. Hang up.</li>
-          <li>Never install AnyDesk or an APK because a caller says so.</li>
-          <li>Report fraud on <b>1930</b> or cybercrime.gov.in.</li>
-        </ul>
-      </div>
-
-      <p class="fine src">Sources: MHA reply in Parliament via <a href="https://telanganatoday.com/indians-lost-a-whopping-rs-22845-crore-to-cyber-fraud-in-2024-govt" target="_blank" rel="noopener">Telangana Today</a>; I4C figures via <a href="https://riskawareness.in/indias-cyber-fraud-crisis-escalates-36-lakh-cases-rs-22845-crore-lost-in-2024/" target="_blank" rel="noopener">Risk Awareness</a>. Digital-arrest amount is the reported range (₹1,900–2,000 crore).</p>
-      <div class="spacer"></div>
-    </div>
-  </section>
-
-  <!-- ===================== NAV ===================== -->
-  <nav class="nav" aria-label="Sections">
-    <button data-v="home" class="on" aria-label="Home">🏠</button>
-    <button data-v="chat" aria-label="Check">💬</button>
-    <button data-v="facts" aria-label="Facts">📊</button>
-  </nav>
-</div>
-
-<script src="i18n.js"></script>
-<script src="analyzer.js"></script>
-<script src="app.js"></script>
-</body>
+    <main>
+      <section class="hero wrap">
+        <div class="copy">
+          <div class="voice">
+            <svg><use href="#audio" /></svg> Voice alerts for scam calls
+          </div>
+          <h1>Is this call<br />a <em>scam?</em></h1>
+          <p>
+            Tell Sahayak what the caller wants. Hear a warning in your language before sharing a code or
+            sending money.
+          </p>
+          <div class="ctas">
+            <a class="btn green" href="#download"
+              ><svg><use href="#download-icon" /></svg>Get Android app</a
+            ><a class="btn outline" href="#check">Try a call check</a>
+          </div>
+          <div class="caption">
+            <svg><use href="#lock" /></svg> Offline checks on Android <span></span> No sign-up
+          </div>
+        </div>
+        <div class="stage">
+          <div class="orb" role="group" aria-label="Interactive voice sculpture">
+            <canvas
+              id="sphere"
+              tabindex="0"
+              aria-label="Voice orb. Drag or use arrow keys to rotate. Press space to play the sample."
+            ></canvas>
+            <div class="sat s1"></div>
+            <div class="sat s2"></div>
+            <div class="sat s3"></div>
+          </div>
+          <div id="subtitles" hidden></div>
+          <div class="controls">
+            <button id="player">
+              <span id="playIcon"></span
+              ><span class="track"
+                ><span id="playerText">Hear a sample call</span
+                ><span id="wave" aria-hidden="true"></span></span
+              ><span id="clock" aria-hidden="true">0:08</span>
+            </button>
+            <div id="callResult" role="status"></div>
+          </div>
+          <button id="motion" aria-label="Pause orb animation" title="Pause orb animation">Ⅱ</button>
+        </div>
+      </section>
+      <section id="languages" class="wrap">
+        <h2>Available in <br />six languages</h2>
+        <div id="scripts">
+          <a lang="hi" href="app.html?lang=hi">हिन्दी</a><a lang="ta" href="app.html?lang=ta">தமிழ்</a
+          ><a lang="en" href="app.html?lang=en">English</a><a lang="te" href="app.html?lang=te">తెలుగు</a
+          ><a lang="bn" href="app.html?lang=bn">বাংলা</a><a lang="mr" href="app.html?lang=mr">मराठी</a>
+        </div>
+      </section>
+      <section id="check">
+        <div class="wrap grid">
+          <div>
+            <h2>What did the<br />caller <em>ask for?</em></h2>
+            <p>
+              A delivery code and a bank code can sound alike. Sahayak checks the request and asks a
+              follow-up when the purpose is unclear.
+            </p>
+            <a class="link" href="app.html"
+              >Check by voice <svg><use href="#jump" /></svg
+            ></a>
+          </div>
+          <form id="checker">
+            <label for="phrase">Try a caller’s words</label>
+            <textarea
+              id="phrase"
+              maxlength="450"
+              placeholder="Leave out real codes, passwords and personal details."
+              required
+            >
+Tell me your bank OTP right now.</textarea>
+            <div id="examples">
+              <button type="button">Bank OTP</button><button type="button">Delivery</button
+              ><button type="button">Bank reminder</button>
+            </div>
+            <button class="btn green" type="submit">Check this request</button>
+            <div id="result" role="status"></div>
+          </form>
+        </div>
+      </section>
+      <section id="phone" class="wrap grid">
+        <div class="phones">
+          <img
+            src="purpose.webp"
+            srcset="purpose-sm.webp 384w, purpose.webp 720w"
+            sizes="(max-width: 850px) 40vw, 18vw"
+            width="720"
+            height="1604"
+            alt="Hindi Android panel asking what the code is for"
+            loading="lazy"
+          /><img
+            src="bank.webp"
+            srcset="bank-sm.webp 384w, bank.webp 720w"
+            sizes="(max-width: 850px) 40vw, 18vw"
+            width="720"
+            height="1604"
+            alt="Hindi alert advising the listener to hang up"
+            loading="lazy"
+          />
+        </div>
+        <div>
+          <h2>Help while you’re<br />on the <em>call.</em></h2>
+          <p>
+            Tap the floating shield during an unknown call. Describe the request or choose a category if
+            you’d rather stay quiet.
+          </p>
+          <p>
+            If you already shared something, the app can open the 1930 helpline or help you alert a family
+            member.
+          </p>
+          <a class="link" href="#download"
+            >Get Sahayak for Android <svg><use href="#jump" /></svg
+          ></a>
+        </div>
+      </section>
+      <section id="features">
+        <div class="wrap grid">
+          <div>
+            <h2>When a caller<br />won’t <em>wait.</em></h2>
+            <p>Pick a situation to see what Sahayak looks for.</p>
+            <div id="cases">
+              <button aria-pressed="true">A threat to freeze your account</button
+              ><button aria-pressed="false">A request to install an app</button
+              ><button aria-pressed="false">A prize with an upfront fee</button>
+            </div>
+          </div>
+          <div id="scene" aria-live="polite">
+            <div id="callerLine"></div>
+            <div id="advice"></div>
+            <a class="link" href="#check" id="testCase"
+              >Check these words <svg><use href="#jump" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section id="privacy">
+        <div class="wrap grid">
+          <h2>Before you<br /><em>listen.</em></h2>
+          <div>
+            <details open>
+              <summary>Can Sahayak hear the caller?</summary>
+              <p>
+                Android limits direct call audio. You can describe the request yourself. With everyone’s
+                permission, the 30-second speaker test checks nearby speech. Some phones block the
+                microphone during calls.
+              </p>
+            </details>
+            <details>
+              <summary>Where does my voice go?</summary>
+              <p>
+                Android’s offline Whisper mode processes speech on your device. System and browser dictation
+                may send audio to their provider. The sample here uses synthetic speech and never opens your
+                microphone.
+              </p>
+            </details>
+            <details>
+              <summary>Does an unknown number mean fraud?</summary>
+              <p>
+                No. Number checks use your own flags and available reviewed reports. A missing report leaves
+                the risk unknown. Verify sensitive requests independently through an official channel.
+              </p>
+            </details>
+            <details>
+              <summary>How can I check a Google Meet call?</summary>
+              <p>
+                The local desktop demo checks a shared browser tab with everyone’s consent. It requires a
+                laptop running the Sahayak speech service.
+              </p>
+              <a
+                id="desktop"
+                class="link"
+                href="https://github.com/apranav1711-byte/sahayak-voice-scam-check#live-meet-check-on-a-laptop"
+                >View desktop setup</a
+              >
+            </details>
+          </div>
+        </div>
+      </section>
+      <section id="download" class="wrap">
+        <div>
+          <h2>Take Sahayak<br />with <em>you.</em></h2>
+          <p>
+            Set it up on your Android phone or help someone in your family choose their language and a
+            trusted contact.
+          </p>
+          <div class="ctas">
+            <a class="btn green" href="sahayak.apk" download
+              ><svg><use href="#download-icon" /></svg>Download APK</a
+            ><a class="btn outline" href="app.html">Use the web app</a>
+          </div>
+          <small>Android 8+ · Debug build 2.0.2 · 95.4 MiB</small>
+          <details>
+            <summary>What permissions will it ask for?</summary>
+            <p>
+              Allow the microphone for voice checks. Phone state and the floating overlay enable the in-call
+              shield. Contacts and call log access help distinguish unsaved callers. Review optional
+              accessibility access before enabling it. You can use the web checker without installing an
+              APK.
+            </p>
+          </details>
+        </div>
+        <figure>
+          <img
+            width="192"
+            height="192"
+            loading="lazy"
+            src="get-app.png"
+            alt="QR code to open Sahayak’s download page on your phone"
+          />
+          <figcaption>Scan to open on Android</figcaption>
+        </figure>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32" />Sahayak</a
+      ><span>India Runs on Voice 2026</span
+      ><a href="https://github.com/apranav1711-byte/sahayak-voice-scam-check"
+        >GitHub <svg><use href="#jump" /></svg
+      ></a>
+    </footer>
+  </body>
 </html>

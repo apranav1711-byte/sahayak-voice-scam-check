@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9fcfa">
+  <meta name="description" content="Sahayak: a voice-first scam-call shield for India. Say or tap what the caller asks for and get a spoken warning in your language.">
+  <title>Sahayak – voice-first scam shield</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="phone">
+
+  <!-- ===================== HOME ===================== -->
+  <section id="live" class="view" style="padding:0"><header class="top" style="padding:16px 18px 10px"><button class="round goHome" aria-label="Home">‹</button><strong>Sahayak · Live check</strong><button id="newLive" style="color:var(--primary)">Reset</button></header><iframe title="Live call" style="border:0;flex:1;width:100%" allow="display-capture; autoplay"></iframe></section>
+  <section id="home" class="view active">
+    <header class="top">
+      <div class="brand"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 5.6V12C21 17 16 20.6 12 22 8 20.6 3 17 3 12V5.6ZM8 11v2m2.7-5v8m2.6-10v10m2.7-6v3"/></svg>Sahayak</div>
+      <button id="openLive" hidden style="font-weight:700;font-size:14px;color:var(--primary)">Live demo</button><label class="pillsel"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20Z"/></svg><select id="lang" aria-label="Language"></select></label>
+    </header>
+    <button class="hero" id="tTalk">
+      <span class="art"><span class="wave"></span><span class="orb"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></span></span>
+      <strong data-t="talk">Talk to Sahayak</strong><span data-t="hint">Tap the mic and tell me what the caller asked for.</span>
+    </button>
+    <button class="option" id="tCheck"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM7 9h10M7 13h6"/></svg><span data-t="check">Check a message</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <a class="option" href="tel:1930"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3l2 5-2.5 2.5a16 16 0 0 0 6 6L16 14l5 2v3q0 3-4 2C10 20 4 14 3 7Q2 3 5 3Z"/></svg><span data-t="report">Report on 1930</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  </section>
+
+  <section id="settings" class="view">
+    <header class="top2"><button class="round goHome" aria-label="Home">‹</button><h2 data-t="settings">Settings</h2></header>
+    <label class="switch"><input type="checkbox" id="dark"><span data-t="dark">Dark mode</span></label>
+    <details class="card">
+      <summary data-t="screen">Caller checks</summary>
+      <input class="field" id="caller" type="tel" autocomplete="off" placeholder="+91">
+      <button class="cta" id="lookup" data-t="screen">Check</button>
+      <p id="rating" role="status"></p>
+      <div class="row"><button class="btn green" id="flag" data-t="flag"></button><button class="btn light" id="undo" data-t="undo"></button></div>
+      <button id="submitReport" class="cta dark2" hidden>Submit for review</button>
+    </details>
+    <div class="sect"><b data-t="recent">Recent checks</b><button id="clearHist" class="link" data-t="clear">Clear</button></div>
+    <ul id="recent" class="list"></ul>
+    <button class="option" id="toFacts"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5M12 7.5v.1"/></svg><span data-t="facts">Scam facts</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <a class="cta" href="sahayak.apk" download>Android · APK ↓</a>
+    <div class="spacer"></div>
+  </section>
+
+  <section id="family" class="view">
+    <header class="top2"><button class="round goHome" aria-label="Home">‹</button><h2 data-t="family">Family</h2></header>
+    <div class="card">
+      <div class="cap">WhatsApp</div><p data-t="wa"></p>
+      <input id="famName" class="field" placeholder="Name" autocomplete="off">
+      <input id="famNum" class="field" inputmode="tel" placeholder="Phone number" autocomplete="off">
+      <button class="cta dark2" id="saveFam" data-t="save">Save</button>
+      <p id="saved" role="status"></p>
+    </div>
+  </section>
+
+  <!-- ===================== CHAT ===================== -->
+  <section id="chat" class="view">
+    <header class="top2">
+      <button class="round" id="back" aria-label="Back">‹</button>
+      <div class="title">Sahayak</div>
+      <button class="round" id="clearChat" aria-label="New chat">×</button>
+    </header>
+
+    <label id="aiOpt" hidden><input type="checkbox" id="ai"> <span data-t="consent">Send text to Anthropic for a second opinion</span></label>
+    <div id="thread" class="thread" aria-live="polite"></div>
+
+    <div class="quick" id="quick">
+      <button data-p="otp">OTP / PIN</button>
+      <button data-p="paisa maang raha hai send money"><span data-t="money">Money</span></button>
+      <button data-p="dhamki arrest block turant legal action"><span data-t="threat">Threats</span></button>
+      <button data-p="click this link install anydesk apk"><span data-t="link">Link or app</span></button>
+    </div>
+
+    <form class="composer" id="form">
+      <input id="q" autocomplete="off" placeholder="What did the caller say? Type or speak…" aria-label="Message">
+      <button type="button" class="mic" id="mic" aria-label="Speak"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
+      <button type="submit" class="plus" aria-label="Check">➤</button>
+    </form>
+  </section>
+
+  <!-- ===================== FACTS ===================== -->
+  <section id="facts" class="view">
+    <header class="top2">
+      <button class="round" id="back2" aria-label="Back">‹</button>
+      <div class="title">Scam facts</div>
+      <span class="round ghost"></span>
+    </header>
+
+    <div class="scroll">
+      <div class="stat lav">
+        <small>Lost to cyber fraud in India, 2024</small>
+        <div class="big">₹22,845 crore</div>
+        <p>36.4 lakh financial-fraud complaints. Up 206% from ₹7,465 crore in 2023.</p>
+      </div>
+
+      <div class="card">
+        <div class="cap">Biggest scam types in 2024 <i>(₹ crore)</i></div>
+        <div class="vbars" id="typeBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="cap">Losses, 2023 vs 2024 <i>(₹ crore)</i></div>
+        <div class="vbars" id="yearBars"></div>
+      </div>
+
+      <div class="plan yel">
+        <div class="planhead"><span class="planico">📲</span><div><b>Get the Android app</b><small>Floating circle over unknown calls</small></div><span class="tag">Free</span></div>
+        <ul class="ticks"><li>Appears only for unknown numbers</li><li>Say or tap what the caller asks</li><li>Spoken warning in 6 languages</li></ul>
+        <a class="cta" href="sahayak.apk" download>Download the APK</a>
+        <small class="fine">Allow “install unknown apps”, then switch on Accessibility → Sahayak.</small>
+      </div>
+
+      <div class="card">
+        <div class="cap">Stay safe</div>
+        <ul class="ticks tight">
+          <li>No bank or officer ever asks for your OTP, PIN or CVV.</li>
+          <li>“Digital arrest” does not exist. Hang up.</li>
+          <li>Never install AnyDesk or an APK because a caller says so.</li>
+          <li>Report fraud on <b>1930</b> or cybercrime.gov.in.</li>
+        </ul>
+      </div>
+
+      <p class="fine src">Sources: MHA reply in Parliament via <a href="https://telanganatoday.com/indians-lost-a-whopping-rs-22845-crore-to-cyber-fraud-in-2024-govt" target="_blank" rel="noopener">Telangana Today</a>; I4C figures via <a href="https://riskawareness.in/indias-cyber-fraud-crisis-escalates-36-lakh-cases-rs-22845-crore-lost-in-2024/" target="_blank" rel="noopener">Risk Awareness</a>. Digital-arrest amount is the reported range (₹1,900–2,000 crore).</p>
+      <div class="spacer"></div>
+    </div>
+  </section>
+
+  <!-- ===================== NAV ===================== -->
+  <nav class="nav" aria-label="Sections">
+    <button data-v="home"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-8 9 8v10q0 1-1 1h-5v-8H9v8H4q-1 0-1-1Z"/></svg><span data-t="home">Home</span></button>
+    <button data-v="family"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 20v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7m1 3q4 1 4 6"/></svg><span data-t="family">Family</span></button>
+    <button data-v="settings"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg><span data-t="settings">Settings</span></button>
+  </nav>
+</div>
+
+<script src="i18n.js"></script>
+<script src="analyzer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

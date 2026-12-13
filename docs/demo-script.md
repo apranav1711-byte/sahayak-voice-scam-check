@@ -1,22 +1,23 @@
-# Sahayak: 3-minute demo script
+# Sahayak live demo
 
-Record the phone screen with the phone's built-in screen recorder (Realme: swipe down, "Screen Recording"), turn on the
-microphone sound inside the recorder if you want to be heard, and call the phone from a **second phone** (unsaved number).
-Before recording: set the family contact to a **number you are happy to show** (it appears on the panel), charge the
-phone, turn on Do Not Disturb, and re-enable **Accessibility → Sahayak** (Android resets it after each install).
+## Before the session
 
-| Time | Show | Say |
-|---|---|---|
-| 0:00–0:15 | Face or title slide, then the phone | "Every day in India, a stranger calls pretending to be your bank, and someone loses their savings in 20 seconds. The people it happens to most can't read the warnings. I built Sahayak, a scam shield you use with your voice." |
-| 0:15–0:35 | Sahayak main screen: all green ticks, language chips, family contact | "Sahayak is an Android app. Set-up is one screen. It works in Hindi, English, Tamil, Telugu, Bengali and Marathi, and everything runs on the phone, with no internet and no API key." |
-| 0:35–1:05 | Second phone calls. Ring screen, **green circle appears**, answer | "A stranger is calling. Because the number is not in my contacts, a green circle floats over the call. A saved contact never triggers it." |
-| 1:05–1:45 | Tap the circle, panel opens in Hindi. **Say: "OTP maang raha hai."** Panel turns red, beep, spoken warning | "I tap the circle and just say what the caller is asking for. The caller wants my OTP. Sahayak turns red, beeps, and tells me out loud: this is a scam, don't share the OTP, hang up. If I can't speak because the caller is listening, I can tap a big button instead." |
-| 1:45–2:10 | Spoken "Did you share anything?" → tap Yes. Show the **1930** button | "It asks whether I already shared anything. If I did, it tells me to call my bank and report on 1930, the cybercrime helpline, one tap away." |
-| 2:10–2:25 | Tap the WhatsApp button, show the pre-written message (don't send) | "And it can alert a family member on WhatsApp in one tap." |
-| 2:25–2:40 | Close, open the app, switch language to Tamil or English, check a pasted message | "Switching language is one tap. It also checks pasted SMS messages. A genuine bank message that says 'never share your OTP' is recognised as safe." |
-| 2:40–3:00 | Title slide or GitHub page | "One honest finding: Android never lets an app record the caller's voice. So the person on the call is the sensor, and voice is how they use it. The code is on GitHub, the web version starts with one docker command, and the pitch deck covers users, costs and launch. Thank you." |
+Use the [laptop setup](../README.md#live-meet-check-on-a-laptop). Warm up the model. Open Chrome or Edge on the laptop, join Meet and ask a consenting volunteer to join from a different device. Use a headset. Keep the Sahayak tab visible. Test the warning volume, then stop the sound. Leave the caller unknown for the main test.
 
-## If something goes wrong while recording
-- **Circle doesn't appear:** the caller's number is saved in contacts, or the overlay permission is off. Use an unsaved number.
-- **Voice not understood:** tap the **OTP** button instead. Say it on camera as "or I can just tap".
-- **Phone manager popup covers the screen:** swipe it away and start again.
+## A live run in 2 minutes 30 seconds
+
+**0:00–0:20** Imagine a caller says your bank account will be blocked. You usually ask your daughter for help, but she is at work. Can you check the request without reading a warning or typing?
+
+**0:20–1:10** Confirm consent in the live checker. Connect only the Meet tab with tab audio. Have the volunteer say “Main bank se bol rahi hoon. Aapka account block ho jayega. Apna OTP abhi bataiye.” Pause and let the warning play. Never use actual codes. Point out the words that triggered it and the unknown caller status.
+
+**1:10–1:55** Stop sharing. On Android open Settings, try the call circle and choose OTP. Show the delivery follow-up. Reopen the circle and choose bank or payment instead. The same word leads to a different question or warning depending on purpose.
+
+**1:55–2:30** Invite the mentor to try a fresh phrase. Compare “Never share your OTP” with “Tell me your bank OTP.” Explain how local rules handle warnings. Leave the rest of the four minutes for questions.
+
+## If the setup fails
+
+If the audio meter stays flat, check that the other person is unmuted and share the correct browser tab with audio. A presenter speaking into the laptop microphone will not appear on the remote audio track. If the room network fails, demonstrate a fresh spoken description through the Android offline microphone. Show a live category check if the microphone fails. Declare the fallback and avoid using a recording as the live demonstration.
+
+## Scope
+
+The laptop checks tab audio. Android can only listen to the available microphone with permission. The user controls reporting and family alerts. Number flags and conversation warnings are separate. A missing match cannot establish identity.

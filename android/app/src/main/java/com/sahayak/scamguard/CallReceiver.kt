@@ -6,29 +6,50 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.TelephonyManager
+import java.util.concurrent.Executors
 
-/**
- * A call starts ringing -> show the floating circle, but only if the caller is NOT a saved contact.
- * Android sends this broadcast twice: first without the number, then with it. Hidden/unknown numbers keep the circle.
- */
+/** Numbered and anonymous PHONE_STATE broadcasts can arrive in either order. */
 class CallReceiver : BroadcastReceiver() {
+    companion object {
+        private val main = Handler(Looper.getMainLooper())
+        private val lookup = Executors.newSingleThreadExecutor()
+        private val state = RingState()
+    }
+
     @Suppress("DEPRECATION")
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
         when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
-            TelephonyManager.EXTRA_STATE_RINGING -> {
-                val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
-                val saved = number != null && isSavedContact(context, number)
-                android.util.Log.i("Sahayak", "RINGING numberKnown=${number != null} savedContact=$saved overlay=${Settings.canDrawOverlays(context)}")
-                if (saved) BubbleService.hide(context)
-                else if (Settings.canDrawOverlays(context)) BubbleService.show(context)
-            }
             TelephonyManager.EXTRA_STATE_IDLE -> {
-                android.util.Log.i("Sahayak", "IDLE -> remove circle")
+                state.idle()
+                Reputation.clear()
                 BubbleService.hide(context)
+            }
+            TelephonyManager.EXTRA_STATE_RINGING -> {
+                val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)?.takeIf { it.isNotBlank() }
+                val ticket = state.ringing(number != null) ?: return
+                val pending = goAsync()
+                val app = context.applicationContext
+                fun update(saved: Boolean) {
+                    try {
+                        if (!state.current(ticket)) return
+                        if (saved) BubbleService.hide(app)
+                        else if (Settings.canDrawOverlays(app)) {
+                            // Background starts may be denied by the OS. Manual checks remain available.
+                            runCatching { BubbleService.show(app, caller = Reputation.current(number)) }
+                        }
+                    } finally { pending.finish() }
+                }
+                if (number == null) main.postDelayed({ update(false) },650)
+                else lookup.execute {
+                    val saved = isSavedContact(app,number)
+                    main.post { update(saved) }
+                }
             }
         }
     }

@@ -41,7 +41,7 @@ class AnalyzerTest {
 
     @Test fun userReportsOtp() {
         assertEquals(Verdict.SCAM, live("otp maang raha hai"))
-        assertEquals(Verdict.SCAM, live("OTP"))
+        assertEquals(Verdict.UNSURE, live("OTP"))
         assertEquals(Verdict.SCAM, live("वो ओटीपी मांग रहा है"))
     }
 

@@ -2,28 +2,36 @@
 
 # 🛡 Sahayak (सहायक)
 
-### A voice-first scam-call shield for India
+### Spoken scam warnings for people who prefer talking to typing
 
-When a stranger calls and says *"your account will be blocked, tell me the OTP"*, a green circle floats over the call.
-Tap it, say or tap what the caller is asking for, and Sahayak warns you **out loud, in your own language**.
+**India Runs on Voice | Scaler × Wispr finale | 13 December 2026**
+
+[PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Live demo instructions](docs/demo-script.md) · [Android release](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.2)
+
+The [landing page](https://apranav1711-byte.github.io/sahayak-voice-scam-check/) plays a synthetic caller and a Hindi alert. Drag the sound orb to rotate it or use the arrow keys. The [web app](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) checks messages and voice descriptions. **Live Meet audio requires the local laptop setup below.**
+
+**[Version 2.0.2](docs/release-notes.md)** adds OTP follow-up questions, optional Android screening, reviewed caller reports and offline Whisper. [Download the local debug APK](public/sahayak.apk) (95.4 MiB). The screenshots below show the earlier 1.1 interface.
+
+With permissions enabled, Sahayak can show a floating circle for an unknown incoming call.
+Tap the circle and describe what the caller wants. A bank OTP request triggers a warning. An ambiguous code prompts a question.
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-try%20it%20now-7b61ff?style=for-the-badge)](https://apranav1711-byte.github.io/sahayak-voice-scam-check/)
 [![Android APK](https://img.shields.io/badge/Android-download%20APK-25272c?style=for-the-badge&logo=android)](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/latest)
 ![Languages](https://img.shields.io/badge/languages-6-ffe7a6?style=for-the-badge&labelColor=25272c)
-![Tests](https://img.shields.io/badge/tests-23%20passing-2e9e6b?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-51%20passing-2e9e6b?style=for-the-badge)
 ![Runs offline](https://img.shields.io/badge/scam%20check-100%25%20on--device-d9d1fb?style=for-the-badge&labelColor=25272c)
 
-**Android app**
+**Android app · earlier interface**
 
-<img src="docs/img/android-home.jpg" width="240" alt="Android home: tiles and protection status"> &nbsp;
-<img src="docs/img/android-panel.jpg" width="240" alt="Floating panel over the home screen: what is the caller asking for?"> &nbsp;
-<img src="docs/img/android-warning.jpg" width="240" alt="Red spoken warning after tapping OTP">
+<img src="docs/img/device-home.png" width="240" alt="Android voice button and setup progress"> &nbsp;
+<img src="docs/img/device-panel.png" width="240" alt="Floating panel over the home screen: what is the caller asking for?"> &nbsp;
+<img src="docs/img/device-warning.png" width="240" alt="Red spoken warning for a sensitive request">
 
-**Live web version**
+**Web app · earlier interface**
 
-<img src="docs/img/web-home.jpg" width="240" alt="Web home screen"> &nbsp;
-<img src="docs/img/web-chat.jpg" width="240" alt="Web scam warning with score chart"> &nbsp;
-<img src="docs/img/web-facts.jpg" width="240" alt="Web scam facts with charts">
+<img src="docs/img/webHome.png" width="240" alt="Web home screen"> &nbsp;
+<img src="docs/img/webRisk.png" width="240" alt="Web scam warning with expandable score"> &nbsp;
+<img src="docs/img/webFacts.png" width="240" alt="Web scam facts with charts">
 
 </div>
 
@@ -87,27 +95,46 @@ Official and press figures differ because of different definitions and reporting
 
 | | Feature | Detail |
 |---|---|---|
-| 📞 | **Floating circle on unknown calls** | Appears over the call screen only when the number is **not** in your contacts. Disappears when the call ends. |
+| 📞 | **Floating circle on unknown calls** | Appears over the call screen for unknown numbers. Contact filtering needs both call log and contacts access. Disappears when the call ends. |
 | 🎙 | **Voice or one tap** | Say *"OTP maang raha hai"* or tap one of four big buttons: OTP, money, threat, link/app. Tapping is silent, so the caller does not hear you. |
 | 🔊 | **Spoken warning, in your language** | Red card, beep, vibration, and a spoken *"Careful! This is a scam. Do not share the OTP. Hang up."* in Hindi, English, Tamil, Telugu, Bengali or Marathi. |
-| 🧠 | **Offline scam detector** | A transparent, rule-based score (5 or more = scam) with a bar chart of *why*. A genuine "never share your OTP" bank SMS is recognised as safe. |
+| 🧠 | **Offline scam detector** | A transparent, rule-based score (5 or more = scam) with a bar chart of *why*. A standalone reminder to keep an OTP private does not trigger a demand warning. |
 | 🆘 | **One-tap help** | "Did you share anything?" leads to **1930** (national cybercrime helpline) and a pre-written **WhatsApp alert** to a family member. |
-| 🌐 | **Live web version** | The same detector in the browser, with a chat-style check screen and a facts page. Works on a phone or laptop with no install. |
+| 🌐 | **Web app · v2.0.2** | The same detector in the browser, with a chat-style check screen and a facts page. Works on a phone or laptop with no install. |
 
 ---
 
 ## 3. Try it
 
+### Live Meet check on a laptop
+
+Use Chrome or Edge, Docker Desktop and Python 3.13. From the repository root on Windows, start Docker Desktop and run the following commands.
+
+```powershell
+python -m pip install -r requirements-demo.txt
+.\Start-Live-Demo.cmd
+```
+
+On other systems run `docker compose up -d --build sahayak` and `python demo.py`. Keep the service running and open [the local checker](http://localhost:3000/#live). The first transcription downloads the multilingual faster-whisper Small model. Warm it up with the synthetic sample before presenting.
+
+```powershell
+Invoke-RestMethod http://localhost:8765/sample -Method Post -Headers @{Origin='http://localhost:3000'}
+```
+
+Join Meet in a second tab. With permission from everyone, choose **Connect Meet tab**, select that tab and include tab audio. The laptop processes remote audio in memory. No local mic is needed for that mode. Stop sharing after the check. Use headphones to keep the warning out of the call. The web app cannot verify a Meet participant’s phone number. Demo reports are fictional.
+
+**Whisper and Wispr Flow have separate roles.** Local Whisper transcribes shared tab audio. The Flow dictation field accepts text entered with the desktop app. Other dictation services may use the network. The mobile app has no direct access to cellular downlink audio. If speaker pickup fails, describe the request or tap a category.
+
 ### 🌐 Live web version (nothing to install)
 **https://apranav1711-byte.github.io/sahayak-voice-scam-check/**
 
-Tap **Check a message**, then a quick chip such as **OTP**, or paste a message. Use **Talk to Sahayak** for voice (Chrome or Edge). The scam check runs entirely in your browser.
+Select **Open app**, then tap **Check a message**, then a quick chip such as **OTP**, or paste a message. Use **Talk to Sahayak** for voice (Chrome or Edge). The scam check runs entirely in your browser.
 
 ### 📲 Android app (the real product)
 
-1. On your phone open the **[latest release](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/latest)** and download `sahayak.apk` (about 1 MB). Direct file: [`public/sahayak.apk`](public/sahayak.apk).
+1. Download [the current APK](public/sahayak.apk) (95.4 MiB).
 2. Open it and allow **"Install unknown apps"** for your browser or file manager. Play Protect may warn, because this is a debug-signed build for the hackathon.
-3. Open Sahayak. The **Protection status** card lists six items. Tap each red one:
+3. Open **Settings** or tap the setup banner. Tap an amber row to complete that step. Android 13 and newer show six steps.
 
    | Item | Why it is needed |
    |---|---|
@@ -119,7 +146,7 @@ Tap **Check a message**, then a quick chip such as **OTP**, or paste a message. 
    | Keep the mic open during calls | Accessibility switch: Android silences the mic during calls for normal apps |
 
 4. For the Accessibility item: **Settings → Accessibility → Sahayak → On**. If Android says *"Restricted setting"*, open **Settings → Apps → Sahayak → ⋮ (top right) → Allow restricted settings**, then try again. Turn it on again after any app update, because Android switches it off.
-5. Pick your **language**, optionally save a **family contact**, and tap the **Talk to Sahayak** tile to see the circle without a real call.
+5. Pick your language on Home. Save an optional contact under **Family**. Select **Settings → Try the call circle** to preview the overlay. The large Home microphone starts voice input directly.
 6. For the real thing, have someone call you from a number that is **not in your contacts**.
 
 ### 🐳 Run the web app with Docker (one command)
@@ -132,9 +159,9 @@ Without Docker: `node server.js` (Node 18 or newer, zero dependencies).
 
 ### 🔧 Build and test
 ```bash
-node --test                                   # 10 web/engine tests
-cd android && ./gradlew testDebugUnitTest     # 13 Android tests
-cd android && ./gradlew assembleDebug         # builds the APK (JDK 17+, Android SDK)
+node --test                                   # 27 web, engine and API tests
+powershell -File android/prepare-voice.ps1   # fetch and verify Whisper before the first build
+cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug         # builds the APK (JDK 17+, Android SDK)
 ```
 
 ---
@@ -155,7 +182,7 @@ sequenceDiagram
     S->>S: Number saved in contacts? Skip. Otherwise show the green circle
     U->>S: Tap the circle
     S->>U: "What is the caller asking for?" (spoken, your language)
-    U->>S: Say it, or tap OTP / Money / Threat / Link
+    U->>S: Tap Speak now, or tap OTP / Money / Threat / Link
     S->>S: Rule engine adds up the signals (5 or more = scam)
     S->>U: Red card, beep, vibration and a spoken warning
     S->>U: "Did you share anything?"
@@ -234,7 +261,7 @@ We tested on a real phone (Realme, Android 16) over USB debugging and found out 
 
 | What we tried | What happened | What we built instead |
 |---|---|---|
-| Record the **caller's** voice on a call | Android never lets a normal app record the other person. With speaker on, the phone's echo cancellation and call priority left the speech recogniser with nothing usable. | **The user is the sensor.** You say or tap what the caller asks for. Voice stays the main way to use it. |
+| Analyze caller speech | The app has no direct cellular audio stream. | Use the consent-based speaker test, import a permitted recording, or describe the request. |
 | Use the mic during a call | Normal apps are **silenced** during a call. Three of four mic modes returned zero. | An **Accessibility service** keeps one mic mode open, and the app captures audio itself and feeds it to the recogniser. |
 | Draw over the call screen | Works with the *Display over other apps* permission. | The floating circle. |
 | Know the caller's number | Needs the call-log permission. | Number is read on ringing, and saved contacts are skipped. |
@@ -251,7 +278,7 @@ Other limits to know about:
 
 | Dependency | Used for | If it becomes costly or stops working |
 |---|---|---|
-| Android speech recognition (Google service) | Understanding what you say, in 6 languages | The four tap buttons need no speech. An on-device model (Whisper or Vosk) can replace it. |
+| Android speech recognition (Google service) | Understanding what you say, in 6 languages | The four tap buttons need no speech. Enable Whisper in Settings → Caller checks for offline recognition. |
 | Android text-to-speech | Spoken warnings | The red card, beep and vibration still warn you. |
 | Our offline rule engine | Deciding scam, unsure or safe | Runs on the phone. No cost, no internet. |
 | Optional AI model (web server only) | A second opinion on new wording | Off by default. If the key is missing or the call fails, the rules decide. |
@@ -263,20 +290,23 @@ Other limits to know about:
 
 ## 8. Testing
 
+The web CI workflow runs script syntax checks and Node tests. For the design, performance work and reproducible checks see [engineering notes](docs/engineering.md). Test totals describe covered software behavior. The project has no measured fraud detection rate.
+
+
 | Area | What is covered | Result |
 |---|---|---|
-| Detector (Kotlin) | Hinglish, Hindi, Tamil, Telugu, Bengali scams; lottery; remote apps; genuine bank SMS; ordinary chat; false-positive words ("pink", "Abhishek"); live phrases from a caller report | 13 tests, all pass |
-| Detector (JavaScript, web) | The same rules in the browser engine | 10 tests, all pass |
+| Detector (Kotlin) | Hinglish, Hindi, Tamil, Telugu, Bengali scams; lottery; remote apps; genuine bank SMS; ordinary chat; false-positive words ("pink", "Abhishek"); live phrases from a caller report | 24 tests including phone numbers and call-state ordering, all pass |
+| Detector (JavaScript, web) | The same rules in the browser engine | 27 tests including the API and language packs, all pass |
 | Docker | Fresh `git clone`, `docker compose up`, page, API and APK all respond | verified |
-| Real phone | Install, all permissions, floating circle on a real incoming call from an unsaved number, Hindi panel, red alert, 1930 and WhatsApp buttons, circle removed when the call ends | verified on a Realme RMX3940, Android 16 |
+| Real phone | v2.0.2 installed. The local synthetic voice sample produced the bank warning. Earlier runs covered the OTP purpose and delivery branches. | Realme RMX3940, Android 16. A prior cellular call missed speech. The latest build needs a repeat cellular test. |
 
 ---
 
 ## 9. Privacy
 
-- **Audio is never recorded or stored.** Only the text of what you say or type is checked, then discarded.
-- The scam check runs **on the device** (or in your browser). The only network use is the phone's own speech service and the optional AI second opinion.
-- Your family contact and recent checks stay in the app's local storage on your device.
+- In v2.0.2, Sahayak starts microphone input only on a user action and keeps no audio file or transcript log. The earlier Android debug build could leave a private file named `call.pcm`. Upgrading alone does not erase that file. Clearing app storage also erases preferences and family details.
+- The scam check runs **on the device** (or in your browser). Speech services may use the internet. On a server configured with a key, the web app offers an optional checkbox to send text for a second opinion. The static Pages version runs the rules locally.
+- Family details stay in device preferences or browser storage. Opening the WhatsApp link passes the number and a neutral draft to WhatsApp. The browser retains the verdict and time of up to 20 checks, and shows the latest five in Settings. Clear the chat separately to remove on-screen text.
 - The Accessibility service **does not read the screen** (`canRetrieveWindowContent="false"`). It exists only so Android keeps the microphone available during a call.
 
 ---
@@ -300,6 +330,8 @@ sahayak-voice-scam-check/
 │       ├── CallReceiver.kt          ringing / idle, skips saved contacts
 │       ├── BubbleService.kt         floating circle, panel, voice, warnings
 │       ├── Analyzer.kt              offline multilingual scam rules
+│       ├── Design.kt                theme, icons and animated microphone
+│       ├── VoiceSession.kt          one recognition session per tap
 │       ├── AudioPump.kt             feeds mic audio to the speech recogniser
 │       ├── CallAudioAccessibilityService.kt   keeps the mic open on calls
 │       ├── MainActivity.kt          home, set-up status, language, family
@@ -307,11 +339,12 @@ sahayak-voice-scam-check/
 ├── public/                      Web app (also published as the live site)
 │   ├── index.html · style.css · app.js
 │   ├── analyzer.js                  same rules, runs in Node and the browser
+│   ├── locales/ui.json             labels shared with Android through Gradle assets
 │   ├── i18n.js                      the 6 languages
 │   └── sahayak.apk                  latest Android build
 ├── server.js                    Zero-dependency server (+ optional AI opinion)
 ├── test/                        Node tests
-├── docs/                        Pitch deck (PDF + source), demo script, screenshots
+├── docs/                        Pitch deck (PPTX and PDF), demo script, screenshots
 ├── Dockerfile · docker-compose.yml · .env.example
 └── .github/workflows/pages.yml  Deploys public/ to GitHub Pages
 ```
@@ -320,7 +353,7 @@ sahayak-voice-scam-check/
 
 <div align="center">
 
-**Built for the Scalr × Wispr voice-first hackathon · Theme: Everyday access for all**
+**Built for the Scaler × Wispr voice-first hackathon · Theme: Everyday access for all**
 
 *Sahayak is a helper, not a guarantee. Never share an OTP, PIN or money on a call. Report fraud on **1930**.*
 

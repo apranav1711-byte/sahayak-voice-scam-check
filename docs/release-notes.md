@@ -1,17 +1,21 @@
-## Sahayak v1.0, voice-first scam-call shield for India
+# Sahayak 2.0.2
 
-A green circle appears over **unknown-number** calls. Tap it, say or tap what the caller is asking for (OTP, money, threat, link), and Sahayak warns you out loud in Hindi, English, Tamil, Telugu, Bengali or Marathi. The scam check runs entirely on your phone.
+The Android update adds a mic meter, local in-call Whisper and a fallback input when Android supplies silence. A real cellular test missed speech on the previous build. The new audio path passed a synthetic on-device test. Cellular reliability still needs field validation.
 
-### Install (Android 8 or newer)
-1. Download **`sahayak.apk`** below (about 1 MB).
-2. Open it and allow **Install unknown apps** when asked. Play Protect may warn, because this is a debug-signed hackathon build.
-3. Open Sahayak and tap every red item under **Protection status**.
-4. For the last item: **Settings → Accessibility → Sahayak → On**. If Android says *Restricted setting*: **Settings → Apps → Sahayak → ⋮ → Allow restricted settings**, then try again. Switch it on again after any app update.
-5. Tap the **Talk to Sahayak** tile to see the circle, or ask someone to call you from a number that is not in your contacts.
+The laptop demo processes shared Meet tab audio with local Whisper and speaks a Hindi warning. See [setup and rehearsal](https://github.com/apranav1711-byte/sahayak-voice-scam-check/blob/main/docs/demo-script.md).
 
-### Good to know
-- Android never lets an app record the caller's voice, so **you** tell Sahayak what the caller asks (by voice or one tap).
-- Audio is never recorded or stored. The Accessibility service does not read your screen.
-- Live web version: https://apranav1711-byte.github.io/sahayak-voice-scam-check/
+## Try the new checks
 
-Tested on a real phone (Realme RMX3940, Android 16). 13 Android and 10 web unit tests pass.
+- In the call circle, tap **OTP**. Choose banking or login for a warning. Delivery and ride codes get a follow-up about whether the parcel or vehicle is present. Verify the purpose in the official app. Never read a banking or login code to a caller.
+- In **Settings → Caller checks**, try the English sample. It uses bundled Whisper Tiny. Enable offline voice to use Whisper for your own speech. Otherwise the system recognizer may use the network.
+- The speaker test uses the microphone in short bursts for up to 30 seconds with consent. It may miss words during decoding or hear silence during calls. Android does not provide this app with the other party's cellular audio stream. Only analyze audio you have permission to use. The file picker processes up to one minute locally. Choose the app language to match the recording.
+- Select Sahayak in Android's caller ID and spam settings to enable screening where supported. This may replace an existing screening app. Local flags, a carrier verification failure when available and a reviewed list can raise concern. Unrated means there is no evidence either way. Calls remain connected.
+- Community data starts empty. Set a trusted HTTPS server and sync manually. The Android cache expires after seven days. Opt-in reports contain a SHA-256 phone digest that can be matched by guessing numbers. No Truecaller data is bundled.
+
+## Review reports
+
+Use `docker compose exec -T sahayak node moderate.js list` on the server. Independently verify each report before running the same command with `approve <digest>` in place of `list`. Use `dismiss <digest>` for pending reports or `remove <digest>` to withdraw an approved entry. Local Docker binds to loopback. Phone sync requires a reachable HTTPS service.
+
+## Verification
+
+24 Android and 27 Node tests passed. The Realme RMX3940 ran the offline English sample. Carrier coverage, microphone availability and recognition accuracy vary. The APK is a debug build targeting SDK 34.

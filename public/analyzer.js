@@ -3,18 +3,18 @@
 
 const CATEGORIES = {
   sensitive: { weight: 5, label: 'Asks for OTP / PIN / password', terms: [
-    'otp', 'ओटीपी', 'ओटिपी', 'ஓடிபி', 'ఓటీపీ', 'ওটিপি', 'cvv', 'pin$', 'password', 'पासवर्ड', 'पिन',
+    'o t p', 'o.t.p', 'ओ टी पी', 'otp', 'ओटीपी', 'ओटिपी', 'ஓடிபி', 'ఓటీపీ', 'ওটিপি', 'cvv', 'pin$', 'password', 'पासवर्ड', 'पिन',
     'card number', 'कार्ड नंबर', 'कार्ड का नंबर', 'upi pin', 'verification code', 'code batao', 'कोड बताओ'] },
   remote: { weight: 5, label: 'Asks to install a remote-control app', terms: [
     'anydesk', 'any desk', 'teamviewer', 'quicksupport', 'quick support', 'screen share', 'apk',
-    'install this app', 'app download', 'एनीडेस्क', 'स्क्रीन शेयर', 'ऐप डाउनलोड', 'ऐप इंस्टॉल'] },
+    'install this application', 'install this app', 'app download', 'एनीडेस्क', 'स्क्रीन शेयर', 'ऐप डाउनलोड', 'ऐप इंस्टॉल'] },
   prize: { weight: 5, label: 'Lottery / prize claim', terms: [
     'lottery', 'lucky draw', 'you won', 'you have won', 'prize', 'kbc', 'लॉटरी', 'इनाम', 'जीते हैं', 'जीता है',
     'லாட்டரி', 'பரிசு', 'బహుమతి', 'లాటరీ', 'পুরস্কার', 'লটারি', 'बक्षीस'] },
   digitalArrest: { weight: 5, label: '"Digital arrest" / fake officer threat', terms: [
     'digital arrest', 'डिजिटल अरेस्ट', 'narcotics', 'money laundering', 'मनी लॉन्ड्रिंग', 'ड्रग्स'] },
   money: { weight: 4, label: 'Asks to send money first', terms: [
-    'processing fee', 'registration fee', 'send money', 'transfer money', 'paisa bhejo', 'paise bhejo',
+    'money$', 'पैसे', 'ਪੈਸੇ', 'பணம்', 'డబ్బు', 'টাকা', 'processing fee', 'registration fee', 'send money', 'transfer money', 'paisa bhejo', 'paise bhejo',
     'gift card', 'collect request', 'पैसे भेजो', 'पैसे भेज', 'पैसा भेजो', 'पैसे ट्रांसफर', 'பணம் அனுப்ப',
     'డబ్బు పంపు', 'টাকা পাঠান', 'पैसे पाठवा'] },
   // What a user says during a live call: "he is asking for money / threatening me".
@@ -31,7 +31,7 @@ const CATEGORIES = {
   loan: { weight: 3, label: 'Loan-app pressure', terms: [
     'instant loan', 'loan app', 'recovery agent', 'photo viral', 'लोन ऐप', 'लोन', 'बदनाम', 'loan'] },
   link: { weight: 3, label: 'Suspicious link', terms: [
-    'click the link', 'click this link', 'link par click', 'bit.ly', 'tinyurl', 'http', '.apk',
+    'link$', 'लिंक', 'லிங்க்', 'లింక్', 'লিঙ্ক', 'click the link', 'click this link', 'link par click', 'bit.ly', 'tinyurl', 'http', '.apk',
     'लिंक पर क्लिक', 'लिंक खोल'] },
   impersonation: { weight: 2, label: 'Pretends to be bank / officer', terms: [
     'bank officer', 'bank manager', 'reserve bank', 'rbi$', 'cbi$', 'trai$', 'customs', 'courier', 'parcel',
@@ -46,8 +46,14 @@ const SAFE_ADVICE = [
   'do not share', "don't share", 'dont share', 'never share', 'never ask', 'do not disclose',
   'mat batayen', 'mat bataye', 'na batayen', 'share na kare', 'share na karen', 'kisi ko na',
   'साझा न करें', 'न बताएं', 'न बताये', 'शेयर न करें', 'किसी को न', 'कोई नहीं मांगता', 'कभी न बताएं',
+        'பகிர வேண்டாம்', 'பகிராதீர்கள்', 'పంచుకోవద్దు', 'చెప్పవద్దు', 'শেয়ার করবেন না', 'শেয়ার করবেন না', 'सांगू नका', 'शेअर करू नका',
 ];
 
+const REQUESTS = ["tell", "send", "share", "give", "read out", "forward", "provide", "disclose", "batao", "bhejo", "maang", "mang", "बताओ", "बताएं", "भेजो", "मांग", "माँग", "सांगा", "पाठवा", "சொல்லுங்கள்", "அனுப்ப", "చెప్పండి", "పంపు", "বলুন", "পাঠান"];
+
+const bank = ["bank", "payment", "account", "login", "upi", "card", "password", "cvv", "kyc", "withdraw", "transfer", "refund", "बैंक", "खाता", "लॉगिन", "पैसे भेज", "வங்கி", "బ్యాంక్", "ব্যাংক", "बँक", "लॉगिन", "பணம் செலுத்த", "లాగిన్", "লগইন"];
+const delivery = ["delivery", "parcel", "amazon", "flipkart", "courier", "डिलीवरी", "पार्सल", "டெலிவரி", "பார்சல்", "డెలివరీ", "পার্সেল", "ডেলিভারি", "डिलिव्हरी"];
+const ride = ["uber", "ola$", "ride", "cab$", "taxi", "कैब", "राइड", "टैक्सी", "டாக்ஸி", "క్యాబ్", "ক্যাব", "टॅक्सी"];
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function has(text, term) {
@@ -64,7 +70,7 @@ function has(text, term) {
 const ZERO_WIDTH = new RegExp('[' + String.fromCharCode(0x200b) + '-' + String.fromCharCode(0x200d) + ']', 'g');
 
 function normalize(text) {
-  return String(text || '').normalize('NFC').toLowerCase().replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
+  return String(text || '').normalize('NFC').toLowerCase().replace(/’/g, "'").replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -73,9 +79,11 @@ function normalize(text) {
 function analyze(rawText, minWords = 3) {
   const text = normalize(rawText);
   const words = text.split(' ').filter(Boolean);
-  if (words.length < minWords || words.length === 0) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
+  if (words.length === 0) return { verdict: 'listening', score: 0, signals: [], genuineWarning: false };
 
-  const safeAdvice = SAFE_ADVICE.some((p) => text.includes(p));
+  // Advice cannot cancel a separate request for a secret in the same message.
+  const remainder = SAFE_ADVICE.reduce((s, p) => s.split(p).join(' '), text);
+  const safeAdvice = remainder !== text && !REQUESTS.some((term) => has(remainder, term));
   let score = 0;
   let genuineWarning = false;
   const signals = [];
@@ -88,8 +96,18 @@ function analyze(rawText, minWords = 3) {
     signals.push({ code, label: cat.label });
   }
 
-  const verdict = score >= 5 ? 'scam' : score >= 2 ? 'unsure' : 'safe';
-  return { verdict, score, signals, genuineWarning };
+  let context = '';
+  if (signals.some(s => s.code === 'sensitive') && !signals.some(s =>
+    ['remote','prize','digitalArrest','demand','reported','threat','kyc','money','link','loan','urgency'].includes(s.code))) {
+    const hits = terms => terms.some(term => has(text, term));
+    if (!hits(bank)) {
+      context = hits(delivery) ? 'parcelCheck' : hits(ride) ? 'rideCheck' :
+        !hits(REQUESTS) && !signals.some(s => s.code === 'impersonation') ? 'purpose' : '';
+      if (context) score = 2;
+    }
+  }
+  const verdict = score >= 5 ? 'scam' : score >= 2 ? 'unsure' : words.length < minWords && !genuineWarning ? 'listening' : 'safe';
+  return { verdict, score, signals, genuineWarning, context };
 }
 
 const api = { analyze, normalize, CATEGORIES };
