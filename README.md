@@ -2,7 +2,9 @@
 
 **Spoken scam warnings for older Android users in India.** When someone asks for a one-time password, Sahayak asks what the code is for. A bank request triggers a spoken warning. A delivery request prompts a question about the parcel.
 
-[Open the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Handbook](docs/handbook.md) · [Android debug APK](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.2)
+[Open the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Handbook](docs/handbook.md) · [Android debug APK](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.3)
+
+[Validation report](docs/validation.md) includes 40 cross-platform examples, six synthetic speech checks and a median 5.68-second alert delay across three repetitions of one short request.
 
 ## Try three messages in 30 seconds
 
@@ -18,7 +20,7 @@ In **Check a message**, enter each phrase separately.
 
 The [landing page](https://apranav1711-byte.github.io/sahayak-voice-scam-check/) plays a synthetic sample. For a live two-person call, follow the [local Meet instructions](#live-meet-check-on-a-laptop) and [demo script](docs/demo-script.md). Android uses the available microphone or a tap. It has no direct cellular audio feed.
 
-**Evidence for v2.0.2** — 27 web tests and 24 Android unit tests passed. A synthetic tab-audio check produced a Hindi warning. A real cellular call missed both voices before the input changes. Field accuracy and repeat use remain unmeasured. See [reproducible failures](docs/handbook.md#how-decisions-can-fail) and [release notes](docs/release-notes.md).
+**Evidence for v2.0.3** — 29 web tests and 25 Android unit tests passed. A synthetic tab-audio check produced a Hindi warning. A real cellular call missed both voices before the input changes. Field accuracy and repeat use remain unmeasured. See [decision examples](docs/handbook.md#how-decisions-can-fail) and [release notes](docs/release-notes.md).
 
 ## 1. Who needs this?
 
@@ -35,7 +37,7 @@ We are starting with people who rely on family for help with digital payments. T
 | 🔊 | **Spoken warning, in your language** | Red card, beep, vibration, and a spoken *"Careful! This is a scam. Do not share the OTP. Hang up."* in Hindi, English, Tamil, Telugu, Bengali or Marathi. |
 | 🧠 | **Offline scam detector** | A transparent, rule-based score (5 or more triggers a warning) with a bar chart of *why*. A standalone reminder to keep an OTP private does not trigger a demand warning. |
 | 🆘 | **One-tap help** | "Did you share anything?" leads to **1930** (national cybercrime helpline) and a pre-written **WhatsApp alert** to a family member. |
-| 🌐 | **Web app · v2.0.2** | The same detector in the browser, with a chat-style check screen and a facts page. Works on a phone or laptop with no install. |
+| 🌐 | **Web app · v2.0.3** | The same detector in the browser, with a chat-style check screen and a facts page. Works on a phone or laptop with no install. |
 
 ---
 
@@ -69,7 +71,7 @@ Select **Open app**, then tap **Check a message**, then a quick chip such as **O
 
 1. Download [the current APK](public/sahayak.apk) (95.4 MiB).
 2. Open it and allow **"Install unknown apps"** for your browser or file manager. Play Protect may warn, because this is a debug-signed build for the hackathon.
-3. Open **Settings** or tap the setup banner. Tap an amber row to complete that step. Android 13 and newer show six steps.
+3. Try **Check an OTP without the mic** on Home. It needs no permissions. For optional call features, open **Settings** or tap the setup banner. Tap an amber row to complete that step. Android 13 and newer show six steps.
 
    | Item | Why it is needed |
    |---|---|
@@ -94,7 +96,7 @@ Without Docker: `node server.js` (Node 18 or newer, zero dependencies).
 
 ### 🔧 Build and test
 ```bash
-node --test                                   # 27 web, engine and API tests
+node --test                                   # 29 web, engine and API tests
 powershell -File android/prepare-voice.ps1   # fetch and verify Whisper before the first build
 cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug         # builds the APK (JDK 17+, Android SDK)
 ```
@@ -155,21 +157,21 @@ Other limits to know about:
 
 ## 8. Testing
 
-The web CI workflow runs script syntax checks and Node tests. For the design, performance work and reproducible checks see [engineering notes](docs/engineering.md). Test totals describe covered software behavior. The project has no measured fraud detection rate.
+GitHub Actions runs Node tests, script checks, Android unit tests and lint. For the design, performance work and reproducible checks see [engineering notes](docs/engineering.md). Test totals describe covered software behavior. The project has no measured fraud detection rate.
 
 
 | Area | What is covered | Result |
 |---|---|---|
-| Detector (Kotlin) | Hinglish, Hindi, Tamil, Telugu, Bengali scams; lottery; remote apps; genuine bank SMS; ordinary chat; false-positive words ("pink", "Abhishek"); live phrases from a caller report | 24 tests including phone numbers and call-state ordering, all pass |
-| Detector (JavaScript, web) | The same rules in the browser engine | 27 tests including the API and language packs, all pass |
+| Detector (Kotlin) | Hinglish, Hindi, Tamil, Telugu, Bengali scams; lottery; remote apps; genuine bank SMS; ordinary chat; false-positive words ("pink", "Abhishek"); live phrases from a caller report | 25 tests including phone numbers and call-state ordering, all pass |
+| Detector (JavaScript, web) | The same rules in the browser engine | 29 tests including the API and language packs, all pass |
 | Docker | Fresh `git clone`, `docker compose up`, page, API and APK all respond | verified |
-| Real phone | v2.0.2 installed. The local synthetic voice sample produced the bank warning. Earlier runs covered the OTP purpose and delivery branches. | Realme RMX3940, Android 16. A prior cellular call missed speech. The latest build needs a repeat cellular test. |
+| Real phone | v2.0.3 installed. The local synthetic voice sample produced the bank warning. Earlier runs covered the OTP purpose and delivery branches. | Realme RMX3940, Android 16. A prior cellular call missed speech. The latest build needs a repeat cellular test. |
 
 ---
 
 ## 9. Privacy
 
-- In v2.0.2, Sahayak starts microphone input only on a user action and keeps no audio file or transcript log. The earlier Android debug build could leave a private file named `call.pcm`. Upgrading alone does not erase that file. Clearing app storage also erases preferences and family details.
+- In v2.0.3, Sahayak starts microphone input only on a user action and keeps no audio file or transcript log. The earlier Android debug build could leave a private file named `call.pcm`. Upgrading alone does not erase that file. Clearing app storage also erases preferences and family details.
 - The scam check runs **on the device** (or in your browser). Speech services may use the internet. On a server configured with a key, the web app offers an optional checkbox to send text for a second opinion. The static Pages version runs the rules locally.
 - Family details stay in device preferences or browser storage. Opening the WhatsApp link passes the number and a neutral draft to WhatsApp. The browser retains the verdict and time of up to 20 checks, and shows the latest five in Settings. Clear the chat separately to remove on-screen text.
 - The Accessibility service **does not read the screen** (`canRetrieveWindowContent="false"`). It may help microphone access during calls. Android can still supply silence.

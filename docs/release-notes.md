@@ -1,6 +1,8 @@
-# Sahayak 2.0.2
+# Sahayak 2.0.3
 
-The Android update adds a mic meter, local in-call Whisper and a fallback input when Android supplies silence. A real cellular test missed speech on the previous build. The new audio path passed a synthetic on-device test. Cellular reliability still needs field validation.
+This release adds a home-screen OTP check without microphone or overlay permissions. Android, browser and meeting rules now recognize indirect digit requests and SBI variants. The [validation report](https://github.com/apranav1711-byte/sahayak-voice-scam-check/blob/main/docs/validation.md) covers 40 shared examples and measured synthetic speech delays.
+
+Android includes a mic meter, local in-call Whisper and a fallback input when Android supplies silence. A real cellular test missed speech on the previous build. The new audio path passed a synthetic on-device test. Cellular reliability still needs field validation.
 
 The laptop demo processes shared Meet tab audio with local Whisper and speaks a Hindi warning. See [setup and rehearsal](https://github.com/apranav1711-byte/sahayak-voice-scam-check/blob/main/docs/demo-script.md).
 
@@ -18,4 +20,4 @@ Use `docker compose exec -T sahayak node moderate.js list` on the server. Indepe
 
 ## Verification
 
-24 Android and 27 Node tests passed. The Realme RMX3940 ran the offline English sample. Carrier coverage, microphone availability and recognition accuracy vary. The APK is a debug build targeting SDK 34.
+25 Android and 29 Node tests passed. The Realme RMX3940 ran the offline English sample. Carrier coverage, microphone availability and recognition accuracy vary. The APK is a debug build targeting SDK 34.

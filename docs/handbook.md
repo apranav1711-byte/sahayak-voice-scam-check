@@ -1,8 +1,10 @@
 # Sahayak product and engineering handbook
 
-Version 2.0.2, Scaler × Wispr finale, 13 December 2026
+Version 2.0.3, Scaler × Wispr finale, 13 December 2026
 
 [Try the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [Slides](Sahayak.pptx) · [Demo script](demo-script.md) · [Release notes](release-notes.md) · [Build instructions](../README.md#3-try-it)
+
+[Validation report](validation.md) covers phrase parity, synthetic speech and end-to-end tab timing.
 
 ## Evaluate the product in one minute
 
@@ -26,7 +28,7 @@ A score measures matched rules. It cannot establish identity, estimate a probabi
 | [Landing page](https://apranav1711-byte.github.io/sahayak-voice-scam-check/) | Synthetic caller, captions, audio warning, interactive orb and examples | Illustrates the product. The sample has a known outcome. |
 | Public web checker | Typed text, browser speech input or dictation, with context questions and warnings | No local Meet service on GitHub Pages. Browser recognition can use the network. |
 | Laptop live checker | Consented remote tab audio, local transcription, rules and spoken Hindi warning | Requires a running Python service and a browser offering tab audio. No verified caller number. |
-| [Android debug build](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.2) | Voice description, category buttons, optional screening, local model, family help | Android controls access to the microphone. No direct cellular audio feed. |
+| [Android debug build](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.0.3) | Voice description, category buttons, optional screening, local model, family help | Android controls access to the microphone. No direct cellular audio feed. |
 
 The six interface languages are Hindi, English, Marathi, Bengali, Tamil and Telugu. Speech model language support, installed speech voices and rule coverage are separate. A translated screen gives no assurance of recognition quality for an accent or mixed-language call.
 
@@ -55,7 +57,7 @@ Invoke-RestMethod http://localhost:8765/sample -Method Post -Headers @{Origin='h
 
 ## Android setup and recovery
 
-The APK is a debug build for evaluation. The app targets SDK 34 and requires Android API 26 or later. Follow the [permission walkthrough](../README.md#3-try-it) on a test phone. Start with the home microphone or the Settings preview. The overlay needs additional permissions. Contact access helps distinguish saved callers. Selecting the screening role can replace the current screening app.
+The APK is a debug build for evaluation. The app targets SDK 34 and requires Android API 26 or later. Follow the [permission walkthrough](../README.md#3-try-it) on a test phone. Try **Check an OTP without the mic** on Home for a text-only decision without permissions. Use the microphone or Settings preview for the voice path. The overlay needs additional permissions. Contact access helps distinguish saved callers. Selecting the screening role can replace the current screening app.
 
 For offline recognition, enable offline voice and run the bundled sample. In a consented speaker test the phone tries microphone input for up to 30 seconds. The meter reports available sound. If the call occupies the microphone, use the buttons or describe the request after hanging up. The file picker can process up to one minute of permitted audio. A spoken alert may be audible to others.
 
@@ -94,8 +96,8 @@ These are reproducible text probes from the finale build. They isolate rules fro
 
 | Phrase | Basic analyzer | Meeting text path | Engineering implication |
 |---|---|---|---|
-| Main SBI se bol raha hoon OTP bhejiye | 2, asks purpose | 7, warns | Only the meeting path expands SBI in this example. Share normalization and retest protective advice. |
-| Read out the six digits we sent you | 0, internal safe result | 0, same result | Indirect requests can pass unnoticed. Use neutral wording for unmatched speech and test paired benign examples. |
+| Main SBI se bol raha hoon OTP bhejiye | 7, warns | 7, warns | Common acronym handling corrected the earlier discrepancy. |
+| Read out the six digits we sent you | 5, warns | 5, warns | Requests for digits now trigger the sensitive category. Indirect wording outside the covered patterns may still be missed. |
 
 Run from the repository root with Node.js.
 
@@ -129,11 +131,11 @@ The Python service binds to loopback. The Node process listens on all interfaces
 
 ## Verification and release checklist
 
-- Run `node --test test/*.test.js` from the root. The finale suite has 27 web, API and behavior tests. See [tests](../test/) and [CI](../.github/workflows/checks.yml).
-- Install JDK 17 and Android SDK 34. Run `powershell -File android/prepare-voice.ps1` from the root, then `cd android` and `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug`. The 24 Android unit tests cover scoring, microphone windows and regressions. The build writes the debug APK under app/build/outputs/apk/debug.
+- Run `node --test test/*.test.js` from the root. The finale suite has 29 web, API and behavior tests. See [tests](../test/) and [CI](../.github/workflows/checks.yml).
+- Install JDK 17 and Android SDK 34. Run `powershell -File android/prepare-voice.ps1` from the root, then `cd android` and `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug`. The 25 Android unit tests cover scoring, microphone windows and regressions. The build writes the debug APK under app/build/outputs/apk/debug.
 - Follow the [manual checklist](engineering.md). A public mobile Lighthouse run scored 96 for performance and 100 for accessibility, best practices and SEO. It measured the landing page only.
 - The Realme RMX3940 test missed both voices on a cellular call. The revised meter and input retry need another real call. A synthetic shared-tab warning passed. A live two-person Meet session remains unverified.
-- Before a wider release, add shared JavaScript and Kotlin fixtures, Android CI, signed distribution, permission review and device testing. Benchmark cold start, memory, battery and time from the end of speech to the first audible warning.
+- Before a wider release, expand the shared fixtures and add signed distribution, permission review and device testing. Benchmark cold start, memory, battery and time from the end of speech to the first audible warning.
 
 ## Evidence and proposed field study
 
