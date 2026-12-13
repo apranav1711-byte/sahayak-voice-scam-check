@@ -2,6 +2,8 @@
 
 **Spoken scam warnings for older Android users in India.** When someone asks for a one-time password, Sahayak asks what the code is for. A bank request triggers a spoken warning. A delivery request prompts a question about the parcel.
 
+[Documentation index](docs/README.md) · [Reviewer guide](docs/reviewer-guide.md) · [Animated deck](docs/Sahayak-Animated.pptx)
+
 [Open the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Handbook](docs/handbook.md) · [Android debug APK](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.1.0)
 
 [Validation report](docs/validation.md) includes 72 cross-platform examples, twelve synthetic speech checks and median warning delays of 1.33 seconds with English selected and 2.89 seconds with Auto detect. Each setting used three repeats of one synthetic English clip. See [how existing tools compare](docs/comparison.md).
@@ -37,7 +39,7 @@ We are starting with people who rely on family for help with digital payments. T
 | | Feature | Detail |
 |---|---|---|
 | 📞 | **Floating circle on unknown calls** | Appears over the call screen for unknown numbers. Contact filtering needs both call log and contacts access. Disappears when the call ends. |
-| 🎙 | **Voice or one tap** | Say *"OTP maang raha hai"* or tap one of four big buttons: OTP, money, threat, link/app. Tapping is silent, so the caller does not hear you. |
+| 🎙 | **Voice or one tap** | Say *"OTP maang raha hai"* or tap one of four big buttons: OTP, money, threat, link/app. The user can choose a category without speaking. The app may play an audible response. |
 | 🔊 | **Spoken warning, in your language** | Red card, beep, vibration, and a spoken *"Careful! This is a scam. Do not share the OTP. Hang up."* in Hindi, English, Tamil, Telugu, Bengali or Marathi. |
 | 🧠 | **Offline scam detector** | A transparent, rule-based score (5 or more triggers a warning) with a bar chart of *why*. A standalone reminder to keep an OTP private does not trigger a demand warning. |
 | 🆘 | **One-tap help** | "Did you share anything?" leads to **1930** (national cybercrime helpline) and a pre-written **WhatsApp alert** to a family member. |
@@ -113,16 +115,9 @@ See the [architecture and source map](docs/handbook.md#architecture-and-ownershi
 
 ## 5. Languages and voice
 
-| Language | Spoken warning | Voice input |
-|---|---|---|
-| हिन्दी (Hindi) | ✅ | ✅ |
-| English (India) | ✅ | ✅ |
-| தமிழ் (Tamil) | ✅ | ✅ |
-| తెలుగు (Telugu) | ✅ | ✅ |
-| বাংলা (Bengali) | ✅ | ✅ |
-| मराठी (Marathi) | ✅ | ✅ |
+Six interface packs cover Hindi, English, Tamil, Telugu, Bengali and Marathi. Android speech output depends on installed voices. Recognition and rule coverage vary by language, device, accent and background noise. The desktop uses multilingual Whisper Small with automatic detection or a selected Hindi/English language. Its fixed warning recording is Hindi.
 
-Hinglish and other mixed speech are handled because scam words (OTP, KYC, block, arrest, AnyDesk) are matched in every supported script and in romanised form. Speech recognition quality depends on the phone's Google speech service and installed voices.
+Hinglish and regional-script examples are included in the development tests. No independent accuracy study across all six languages has been completed.
 
 ---
 
@@ -155,7 +150,7 @@ Other limits to know about:
 | Optional AI model (web server only) | A second opinion on new wording | Off by default. If the key is missing or the call fails, the rules decide. |
 | Android permissions: overlay, call state, accessibility | Circle over calls, mic during calls | If rules tighten: partner distribution, or the call-screening role. |
 
-**Cost of one scam check on the phone: zero.**
+Local rule checks have no per-request API fee. Model downloads, device resources and optional external services have their own costs.
 
 ---
 
@@ -185,6 +180,10 @@ GitHub Actions runs Node tests, script checks, Android unit tests and lint. For 
 ## 10. Next milestones
 
 1. Repeat the two-person Meet and cellular tests on multiple phones and measure warning latency.
-2. Share phrase fixtures across Kotlin and JavaScript and add indirect code requests with benign controls.
+2. Expand the existing shared fixtures and collect a separate unseen evaluation set.
 3. Test the warning with older adults and record unassisted completion, missed requests and false alerts.
 4. Review permissions, report appeals and signed distribution before a broader release.
+
+## Developer resources
+
+[Setup](docs/setup.md) covers environment variables and troubleshooting. [API reference](docs/api.md) documents input formats and errors. [Contributing](CONTRIBUTING.md) maps changes to source files and verification. [Third-party notices](THIRD_PARTY_NOTICES.md) describes dependencies and the unresolved project license file.

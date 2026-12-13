@@ -6,6 +6,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Open http://localhost:3000/#live and leave this window open.
+echo Open http://localhost:3000/app.html#live and leave this window open.
 python demo.py
 if errorlevel 1 pause
