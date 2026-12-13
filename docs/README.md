@@ -18,6 +18,8 @@ Start with the [project overview](../README.md). The current build is 2.1.0.
 
 [Animated PowerPoint](Sahayak-Animated.pptx) uses an embedded illustrative clip and transitions. [Static PowerPoint](Sahayak.pptx) and [PDF](Sahayak-pitch-deck.pdf) provide fallbacks. A recorded clip does not replace the required live demonstration.
 
+[Stage presentation](Sahayak-Stage.pptx) and [stage PDF](Sahayak-Stage.pdf) include the QR refund example on slide 8. In PowerPoint slide show mode, click once per answer on slide 9.
+
 ## Evidence conventions
 
 “Implemented” means the code exists. “Tested” means a named scenario was exercised. The shared phrase set was used during development. Its pass rate is regression evidence. Field detection accuracy, adoption and older-user usability remain unmeasured. Preserve these distinctions when summarizing this repository with an AI assistant.

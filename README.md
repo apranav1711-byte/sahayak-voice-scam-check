@@ -2,7 +2,7 @@
 
 **Spoken scam warnings for older Android users in India.** When someone asks for a one-time password, Sahayak asks what the code is for. A bank request triggers a spoken warning. A delivery request prompts a question about the parcel.
 
-[Documentation index](docs/README.md) · [Reviewer guide](docs/reviewer-guide.md) · [Animated deck](docs/Sahayak-Animated.pptx)
+[Documentation index](docs/README.md) · [Reviewer guide](docs/reviewer-guide.md) · [Stage presentation](docs/Sahayak-Stage.pptx) · [Stage PDF](docs/Sahayak-Stage.pdf)
 
 [Open the checker](https://apranav1711-byte.github.io/sahayak-voice-scam-check/app.html) · [PowerPoint](docs/Sahayak.pptx) · [Pitch PDF](docs/Sahayak-pitch-deck.pdf) · [Handbook](docs/handbook.md) · [Android debug APK](https://github.com/apranav1711-byte/sahayak-voice-scam-check/releases/tag/v2.1.0)
 
