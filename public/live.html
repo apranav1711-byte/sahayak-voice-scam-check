@@ -250,6 +250,9 @@
       border-radius: 12px;
       font-size: 15px;
     }
+    #riskOrb {display:inline-block;width:28px;height:28px;border-radius:50%;margin-right:12px;vertical-align:middle;background:radial-gradient(circle at 30% 25%,white,#607e84);box-shadow:0 0 18px #607e8444;transition:background .4s}
+    #riskOrb[data-level="Check the context"]{background:radial-gradient(circle at 30% 25%,#fff8bd,#c87a12)}
+    #riskOrb[data-level="Warning detected"]{background:radial-gradient(circle at 30% 25%,#ffd5d5,#b71f35)}
     #speechLanguage {
       padding: 6px;
       background: #ffffff12;
@@ -368,15 +371,36 @@
         microphone.
       </p>
     </details>
+    <details>
+      <summary>What raised concern in this session?</summary>
+      <p><span id="riskOrb" aria-hidden="true"></span><strong id="riskLevel">Waiting</strong></p>
+      <ol id="evidence"></ol>
+      <p>This summary contains rule matches. It cannot verify the caller.</p>
+      <button id="saveSummary" disabled>Save summary</button>
+      <button id="clearSession">Clear session</button>
+    </details>
   </main>
   <script src="/analyzer.js"></script>
   <script src="/flow.js"></script>
+  <script src="/session.js"></script>
   <script>
     const $ = (id) => document.getElementById(id),
       put = (id, s) => ($(id).textContent = s);
     let timer,
       meeting = true,
       revision = 0;
+    const session = createSahayakSession();
+    function updateSummary(){
+      const summary=session.snapshot();
+      put('riskLevel',summary.level);
+      $('riskOrb').dataset.level=summary.level;
+      const list=$('evidence');
+      list.replaceChildren();
+      for(const item of summary.signals){
+        const li=document.createElement('li');li.textContent=item.label;list.append(li);
+      }
+      $('saveSummary').disabled=!summary.signals.length;
+    }
     const warning = new Audio('warning-hi.mp3');
     warning.preload = 'auto';
     let announced = false,
@@ -403,6 +427,13 @@
     $('speak').onchange = () => {
       if (!$('speak').checked) silence();
     };
+    $('clearSession').onclick = reset;
+    $('saveSummary').onclick = () => {
+      const a=document.createElement('a');
+      a.download='sahayak-summary.json';
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(session.snapshot(),null,2)],{type:'application/json'}));
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    };
     $('again').onclick = playWarning;
     $('preview').onclick = () => (warning.paused ? playWarning() : silence());
     const questions = {
@@ -424,6 +455,8 @@
         button.onclick = () => {
           choices.replaceChildren();
           if (action === 'bank') {
+            session.observe(SahayakAnalyzer.analyze('bank OTP'));
+            updateSummary();
             showRisk('You selected bank or login. Keep this code private.');
           } else if (questions[action]) {
             askPurpose(action);
@@ -476,6 +509,8 @@
         put('tip', 'Watch for requests to share codes, send money or install apps.');
         return;
       }
+      session.observe(r);
+      updateSummary();
       const high = r.verdict === 'scam';
       const unsure = r.verdict === 'unsure';
       const reason = r.signals
@@ -509,6 +544,7 @@
     }
     meter(0);
     function stop() {
+      silence();
       revision++;
       clearTimeout(timer);
       abort?.abort();
@@ -523,6 +559,8 @@
       put('status', 'Sharing stopped');
     }
     function reset() {
+      session.reset();
+      updateSummary();
       stop();
       check('');
       bars.fill(0);
@@ -627,6 +665,8 @@
               history = (history + ' ' + text).trim().slice(-900);
               put('quote', SahayakAnalyzer.redactDigits(history));
               $('quote').scrollTop = $('quote').scrollHeight;
+              session.observe(assessFlow(history).result);
+              updateSummary();
               if (!announced) check(history);
             }
             put('status', text ? 'Listening' : 'Speech unclear · Listening');
