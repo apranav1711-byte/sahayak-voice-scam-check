@@ -34,3 +34,7 @@ safe	Read out your six digit order number
 safe	Give me the four digit tracking number
 scam	Never read out your OTP. Send me the PIN instead.
 scam	OTP mat batao. 6 digit ka code bataiye
+scam	Read me the passcode that just arrived
+scam	Give me your security code
+safe	Do not tell me your passcode
+safe	Please enter the passcode on your own phone

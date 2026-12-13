@@ -72,7 +72,7 @@ const ZERO_WIDTH = new RegExp('[' + String.fromCharCode(0x200b) + '-' + String.f
 const otpLetters = /\bo[. -]*t[. -]*p\b|ओ[. ]*टी[. ]*पी/g;
 const sbiLetters = /\bs[. ]*b[. ]*i\b|एस\s*बी\s*आई/g;
 // Match a request to disclose digits. Mere entry instructions and order references are excluded.
-const digitRequest = /\b(?:read (?:out |back )?|tell |give |send |share |repeat |say )(?:me |us |to me )?(?:the |your |those |that )?(?:(?:four|six|4|6)[ -](?:(?:digits?|numbers?)\b(?! (?:order|tracking|ticket|reference|invoice|booking|postal|zip)\b))|(?:digits|numbers|code) (?:we sent|i sent|on your screen|in (?:your |the )?(?:sms|text|message)))|(?:छह|छः|चार|[46]) (?:अंक|डिजिट)(?:ों)?(?: का कोड)? (?:बताइए|बताओ|भेजिए)|\b(?:chhe|chaar|char|six|four|[46]) digits?(?: ka code)? (?:batao|bataiye|bhejo|bhejiye)\b/;
+const digitRequest = /\b(?:read (?:out |back )?|tell |give |send |share |repeat |say )(?:me |us |to me )?(?:the |your |those |that )?(?:(?:four|six|4|6)[ -](?:digits?|numbers?)\b(?! (?:order|tracking|ticket|reference|invoice|booking|postal|zip)\b)|(?:passcode|pass code|security code|login code)\b|(?:digits|numbers|code) (?:we sent|i sent|on your screen|in (?:your |the )?(?:sms|text|message)))|(?:छह|छः|चार|[46]) (?:अंक|डिजिट)(?:ों)?(?: का कोड)? (?:बताइए|बताओ|भेजिए)|\b(?:chhe|chaar|char|six|four|[46]) digits?(?: ka code)? (?:batao|bataiye|bhejo|bhejiye)\b/;
 const negatedRequest = /\b(?:never|don't|do not|won't|will not|shouldn't) (?:read|give|send|share|tell|say|repeat)\b/g;
 
 function normalize(text) {
